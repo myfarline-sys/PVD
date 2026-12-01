@@ -3,7 +3,7 @@
 <head>
  <meta charset="UTF-8" />
  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
- <title>PVD Stock Picker V3.8</title>
+ <title>PVD Stock Picker V3.6</title>
  <style>
  :root {
  --bg: #f1f5f9;
@@ -919,43 +919,6 @@
  gap: 8px;
  }
 
- 
-.master-chip-bar {
- display: flex;
- flex-wrap: wrap;
- gap: 6px;
- margin-bottom: 10px;
- }
- .master-chip {
- background: var(--surface-alt);
- color: var(--text-muted);
- border: 1px solid var(--border);
- padding: 5px 10px;
- border-radius: 99px;
- font-size: 11px;
- font-weight: 800;
- display: inline-flex;
- align-items: center;
- gap: 4px;
- }
- .master-chip.active {
- background: var(--primary-soft);
- color: var(--primary);
- border-color: var(--primary-border);
- }
- .update-chip {
- background: var(--amber-soft);
- color: var(--amber-text);
- border: 1px solid rgba(245, 158, 11, 0.45);
- padding: 4px 9px;
- border-radius: 99px;
- font-size: 11px;
- font-weight: 800;
- display: inline-flex;
- align-items: center;
- gap: 3px;
- }
-
  </style>
 </head>
 <body>
@@ -965,7 +928,7 @@
  <div class="header-inner">
  <div class="header-top-row">
  <div class="brand">
- <div class="logo-badge">V3.8</div>
+ <div class="logo-badge">V3.6</div>
  <h1>PVD Stock Picker</h1>
  </div>
  <div class="header-actions">
@@ -1199,13 +1162,9 @@
  <div id="lotsListContainer"></div>
  </div>
 
- <div id="masterDataSection" class="card">
- <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
- <h2 style="margin:0; font-size:15px;">Pangkalan Data Master Item</h2>
- <span class="master-chip active">🗂️ Tab Master Data</span>
- </div>
+ <div class="card">
+ <h2 style="margin:0 0 4px; font-size:15px;">Pangkalan Data Master Item</h2>
  <p style="margin:0 0 10px; font-size:12px; color:var(--text-muted);">Menentukan Lajur B (ARTICLE), C (ITEM MASTER), dan D (DESCRIPTION).</p>
- <div class="master-chip-bar" id="masterArticleChipBar"></div>
 
  <form onsubmit="addMasterItem(event)" style="background:var(--surface-alt); padding:10px; border-radius:12px; border:1px solid var(--border); margin-bottom:12px;">
  <div class="master-form-grid">
@@ -1323,29 +1282,6 @@
  </div>
  </div>
 
- <!-- MODAL: UPDATE MASTER ITEM -->
- <div id="masterEditModal" class="modal-backdrop center hidden">
- <div class="modal-box">
- <div class="modal-head">
- <h3>✏️ Update Master Item</h3>
- <button type="button" class="btn-icon" onclick="closeMasterEditModal()">✕</button>
- </div>
- <div style="margin-bottom:10px;">
- <label style="display:block; font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:4px;">Article</label>
- <input id="editMasterArticle" type="text" style="width:100%; text-transform:uppercase; font-weight:800;" />
- </div>
- <div style="margin-bottom:10px;">
- <label style="display:block; font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:4px;">Item Master</label>
- <input id="editMasterCode" type="text" class="mono" style="width:100%; font-weight:700;" />
- </div>
- <div style="margin-bottom:14px;">
- <label style="display:block; font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:4px;">Description</label>
- <input id="editMasterDesc" type="text" style="width:100%;" />
- </div>
- <button type="button" class="btn-primary" onclick="saveMasterEditModal()">Simpan &amp; Update</button>
- </div>
- </div>
-
  <!-- MODAL: QUICK LOT SHEET -->
  <div id="lotSheetModal" class="modal-backdrop hidden">
  <div class="modal-box">
@@ -1384,7 +1320,7 @@
  </div>
 
  <script>
- const STORAGE_KEY = 'pvd_stock_picker_v3_8';
+ const STORAGE_KEY = 'pvd_stock_picker_v3_6';
  const DEFAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwEd-7Hf7W7uDcB2hv5kr4lvhBGkbVcYzmHChbA3uUaIusVdfecxe0t5nFxozP3hwK_UQ/exec';
 
  const DEFAULT_MASTERS = [
@@ -1453,7 +1389,7 @@
 
  function loadState() {
  try {
- const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('pvd_stock_picker_v3_7') || localStorage.getItem('pvd_stock_picker_v3_6') || localStorage.getItem('pvd_stock_picker_v3_5') || localStorage.getItem('pvd_stock_picker_v3_4') || localStorage.getItem('pvd_stock_picker_v3_3') || localStorage.getItem('pvd_stock_picker_v3_2') || localStorage.getItem('pvd_stock_picker_v3_1') || localStorage.getItem('pvd_stock_picker_v3_0') || localStorage.getItem('pvd_stock_picker_v2_9') || localStorage.getItem('pvd_stock_picker_v2_8') || localStorage.getItem('pvd_stock_picker_v2_7') || localStorage.getItem('pvd_stock_picker_v2_6') || localStorage.getItem('pvd_stock_picker_v2_5') || localStorage.getItem('pvd_stock_picker_v2_4') || localStorage.getItem('pvd_stock_picker_v2_3') || localStorage.getItem('pvd_stock_picker_v2_2') || localStorage.getItem('pvd_stock_picker_v2_1') || localStorage.getItem('pvd_stock_picker_v2_0') || localStorage.getItem('pvd_stock_picker_v1_9') || localStorage.getItem('pvd_stock_picker_v1_8') || localStorage.getItem('pvd_stock_picker_v1_7') || localStorage.getItem('pvd_stock_picker_v1_6') || localStorage.getItem('pvd_stock_picker_v1_5') || localStorage.getItem('pvd_stock_picker_v1_4') || localStorage.getItem('pvd_stock_picker_v1_3') || localStorage.getItem('pvd_stock_picker_v1_2');
+ const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('pvd_stock_picker_v3_5') || localStorage.getItem('pvd_stock_picker_v3_4') || localStorage.getItem('pvd_stock_picker_v3_3') || localStorage.getItem('pvd_stock_picker_v3_2') || localStorage.getItem('pvd_stock_picker_v3_1') || localStorage.getItem('pvd_stock_picker_v3_0') || localStorage.getItem('pvd_stock_picker_v2_9') || localStorage.getItem('pvd_stock_picker_v2_8') || localStorage.getItem('pvd_stock_picker_v2_7') || localStorage.getItem('pvd_stock_picker_v2_6') || localStorage.getItem('pvd_stock_picker_v2_5') || localStorage.getItem('pvd_stock_picker_v2_4') || localStorage.getItem('pvd_stock_picker_v2_3') || localStorage.getItem('pvd_stock_picker_v2_2') || localStorage.getItem('pvd_stock_picker_v2_1') || localStorage.getItem('pvd_stock_picker_v2_0') || localStorage.getItem('pvd_stock_picker_v1_9') || localStorage.getItem('pvd_stock_picker_v1_8') || localStorage.getItem('pvd_stock_picker_v1_7') || localStorage.getItem('pvd_stock_picker_v1_6') || localStorage.getItem('pvd_stock_picker_v1_5') || localStorage.getItem('pvd_stock_picker_v1_4') || localStorage.getItem('pvd_stock_picker_v1_3') || localStorage.getItem('pvd_stock_picker_v1_2');
  if (!raw) return createInitialState();
  const parsed = JSON.parse(raw);
  if (!parsed || !Array.isArray(parsed.masters) || !parsed.masters.length) {
@@ -2186,40 +2122,14 @@ function toggleSetPicked(setIdx) {
  lotsContainer.appendChild(card);
  });
 
- const chipBar = document.getElementById('masterArticleChipBar');
- if (chipBar) {
- const articles = ['ALL'].concat(Array.from(new Set(state.masters.map(function(m) { return String(m.article || '').trim().toUpperCase(); }).filter(Boolean))));
- chipBar.innerHTML = '';
- articles.forEach(function(art) {
- const cBtn = document.createElement('button');
- cBtn.type = 'button';
- cBtn.className = 'master-chip' + (selectedMasterArticleFilter === art ? ' active' : '');
- cBtn.textContent = art === 'ALL' ? ('Semua (' + state.masters.length + ')') : art;
- cBtn.onclick = function() {
- selectedMasterArticleFilter = art;
- renderMasterAndLots();
- };
- chipBar.appendChild(cBtn);
- });
- }
-
  const mastersList = document.getElementById('masterItemsList');
  mastersList.innerHTML = '';
- const filteredMasters = state.masters.filter(function(m) {
- if (selectedMasterArticleFilter === 'ALL') return true;
- return String(m.article || '').trim().toUpperCase() === selectedMasterArticleFilter;
- });
- filteredMasters.forEach(function(m) {
+ state.masters.forEach(function(m) {
  const row = document.createElement('div');
  row.className = 'list-item';
- const delBtn = state.masters.length > 1
- ? '<button type="button" onclick="deleteMasterItem(\'\' + m.id + \'\')" style="background:transparent; color:var(--danger); font-size:12px; padding:4px 8px;">Padam</button>'
+ const delMaster = state.masters.length > 1
+ ? '<div class="list-item-actions"><button type="button" onclick="deleteMasterItem(\'' + m.id + '\')" style="background:transparent; color:var(--danger); font-size:12px; padding:4px 8px;">Padam</button></div>'
  : '';
- const actionsHtml =
- '<div class="list-item-actions">' +
- '<button type="button" class="update-chip" onclick="openMasterEditModal(\'\' + m.id + \'\')">✏️ Update</button>' +
- delBtn +
- '</div>';
  row.innerHTML =
  '<div class="list-item-info">' +
  '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
@@ -2228,7 +2138,7 @@ function toggleSetPicked(setIdx) {
  '</div>' +
  '<div style="font-size:11px; color:var(--text-muted); margin-top:2px;">' + m.description + '</div>' +
  '</div>' +
- actionsHtml;
+ delMaster;
  mastersList.appendChild(row);
  });
  }
@@ -2284,47 +2194,6 @@ function toggleSetPicked(setIdx) {
  syncCatalogToSheet();
  renderMasterAndLots();
  showToast('Master item dipadam');
- }
-
- let selectedMasterArticleFilter = 'ALL';
- let editingMasterId = null;
-
- function openMasterEditModal(masterId) {
- const m = state.masters.find(function(x) { return x.id === masterId; });
- if (!m) return;
- editingMasterId = m.id;
- document.getElementById('editMasterArticle').value = m.article || '';
- document.getElementById('editMasterCode').value = m.itemMaster || '';
- document.getElementById('editMasterDesc').value = m.description || '';
- document.getElementById('masterEditModal').classList.remove('hidden');
- }
-
- function closeMasterEditModal() {
- document.getElementById('masterEditModal').classList.add('hidden');
- editingMasterId = null;
- }
-
- function saveMasterEditModal() {
- if (!editingMasterId) return;
- const m = state.masters.find(function(x) { return x.id === editingMasterId; });
- if (!m) return;
- const article = document.getElementById('editMasterArticle').value.trim().toUpperCase();
- const itemMaster = document.getElementById('editMasterCode').value.trim().toUpperCase();
- const description = document.getElementById('editMasterDesc').value.trim();
- if (!article || !itemMaster || !description) {
- showToast('Sila lengkapkan semua ruangan Master Item');
- return;
- }
- m.article = article;
- m.itemMaster = itemMaster;
- m.description = description;
- saveState();
- syncCatalogToSheet();
- closeMasterEditModal();
- renderMasterAndLots();
- if (currentTab === 'grid') renderGrid();
- if (currentTab === 'excel') renderExcelPreview();
- showToast('✓ Master ' + article + ' dikemas kini');
  }
 
  function exportBackupJSON() {
@@ -2954,15 +2823,11 @@ function resetAllData() {
  }
 
  // INITIALIZE
- try {
  applyTheme();
  updateSheetStatusLabel();
  renderGrid();
  if (state.sheetUrl) {
  setTimeout(function() { pullFromGoogleSheet({ silent: true }); }, 350);
- }
- } catch (e) {
- console.error('Init error:', e);
  }
  </script>
 </body>

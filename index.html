@@ -3,7 +3,7 @@
 <head>
  <meta charset="UTF-8" />
  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
- <title>PVD Stock & Roll Picker V1.6</title>
+ <title>PVD Stock & Roll Picker V2.2</title>
  <style>
  :root {
  --bg: #f1f5f9;
@@ -496,6 +496,251 @@
  max-width: 92vw;
  }
  html.dark .toast { background: #f8fafc; color: #0f172a; }
+ 
+/* A4 REPORT MODAL & PRINT STYLES */
+ .report-modal-box {
+ background: #ffffff;
+ color: #0f172a;
+ border-radius: 16px;
+ padding: 16px;
+ width: 100%;
+ max-width: 1040px;
+ max-height: 92vh;
+ overflow-y: auto;
+ box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+ }
+ .report-toolbar {
+ display: flex;
+ flex-wrap: wrap;
+ justify-content: space-between;
+ align-items: center;
+ gap: 8px;
+ padding-bottom: 12px;
+ margin-bottom: 12px;
+ border-bottom: 1px solid #cbd5e1;
+ }
+ .a4-sheet {
+ background: #ffffff;
+ color: #000000;
+ border: 2px solid #000000;
+ padding: 14px 16px;
+ font-family: Arial, Helvetica, sans-serif;
+ position: relative;
+ }
+ .a4-punch-guide {
+ position: absolute;
+ left: 8mm;
+ top: 10px;
+ bottom: 10px;
+ width: 12mm;
+ border-right: 1px dashed #cbd5e1;
+ display: flex;
+ flex-direction: column;
+ justify-content: space-around;
+ align-items: center;
+ pointer-events: none;
+ color: #94a3b8;
+ font-size: 9px;
+ }
+ .punch-hole-mark {
+ width: 14px;
+ height: 14px;
+ border-radius: 50%;
+ border: 1px dashed #94a3b8;
+ }
+ .a4-title-bar {
+ display: flex;
+ justify-content: space-between;
+ align-items: center;
+ margin-bottom: 8px;
+ }
+ .a4-main-title {
+ font-size: 16px;
+ font-weight: 900;
+ letter-spacing: 0.3px;
+ }
+ .a4-status-pill {
+ font-size: 11px;
+ font-weight: 800;
+ border: 1.5px solid #000;
+ padding: 3px 8px;
+ }
+ .a4-header-grid {
+ display: grid;
+ grid-template-columns: 1fr 1fr;
+ border: 1.8px solid #000;
+ margin-bottom: 8px;
+ background: #f8fafc;
+ }
+ .a4-header-cell {
+ padding: 7px 10px;
+ font-size: 13px;
+ font-weight: 800;
+ border-right: 1.5px solid #000;
+ border-bottom: 1.5px solid #000;
+ line-height: 1.25;
+ }
+ .a4-header-cell span.val-big {
+ font-size: 15px;
+ font-weight: 900;
+ }
+ .a4-header-cell:nth-child(2n) { border-right: none; }
+ .a4-header-cell.no-bb { border-bottom: none; }
+ .a4-two-col {
+ display: grid;
+ grid-template-columns: 1fr 1fr;
+ gap: 10px;
+ }
+ .a4-table {
+ width: 100%;
+ border-collapse: collapse;
+ font-size: 12px;
+ color: #000;
+ }
+ .a4-table th, .a4-table td {
+ border: 1px solid #000;
+ padding: 4px 6px;
+ text-align: center;
+ height: 23px;
+ color: #000;
+ background: #fff;
+ }
+ .a4-table th {
+ background: #e2e8f0 !important;
+ font-weight: 900;
+ font-size: 11.5px;
+ }
+ .a4-table td.roll-col {
+ font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+ font-weight: 800;
+ font-size: 12.5px;
+ white-space: nowrap;
+ }
+ .a4-table td.a7-col {
+ font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+ font-weight: 900;
+ color: #92400e;
+ }
+ .a4-footer-grid {
+ display: grid;
+ grid-template-columns: repeat(4, 1fr);
+ gap: 8px;
+ margin-top: 8px;
+ border: 1.8px solid #000;
+ padding: 7px 10px;
+ font-size: 12px;
+ background: #f8fafc;
+ }
+ .a4-sign-row {
+ display: grid;
+ grid-template-columns: 1fr 1fr;
+ gap: 16px;
+ margin-top: 10px;
+ font-size: 11.5px;
+ font-weight: 700;
+ }
+ @media (max-width: 640px) {
+ .a4-sheet { padding: 12px 12px 12px 14px; }
+ .a4-punch-guide { display: none; }
+ .a4-two-col { grid-template-columns: 1fr; }
+ .a4-footer-grid { grid-template-columns: 1fr 1fr; }
+ }
+ @media print {
+ @page {
+ size: A4 landscape;
+ margin: 7mm 15mm 40mm 15mm;
+ }
+ html, body {
+ background: #fff !important;
+ margin: 0 !important;
+ padding: 0 !important;
+ width: 100% !important;
+ height: auto !important;
+ min-height: 0 !important;
+ }
+ header, main, nav.bottom-nav, .thumb-bar, .toast, #a7Modal, #dateModal, #lotModal, #lotSheetModal, .no-print, .a4-punch-guide {
+ display: none !important;
+ }
+ #a4ReportModal {
+ position: static !important;
+ inset: auto !important;
+ background: #fff !important;
+ padding: 0 !important;
+ margin: 0 auto !important;
+ display: block !important;
+ width: 100% !important;
+ }
+ .report-modal-box {
+ max-width: 100% !important;
+ max-height: none !important;
+ overflow: visible !important;
+ box-shadow: none !important;
+ padding: 0 !important;
+ margin: 0 auto !important;
+ border-radius: 0 !important;
+ page-break-inside: avoid !important;
+ break-inside: avoid !important;
+ }
+ .a4-sheet {
+ border: 2px solid #000 !important;
+ padding: 7px 12px !important;
+ width: 100% !important;
+ margin: 0 auto !important;
+ box-sizing: border-box !important;
+ page-break-inside: avoid !important;
+ break-inside: avoid !important;
+ }
+ .a4-title-bar {
+ margin-bottom: 5px !important;
+ }
+ .a4-main-title {
+ font-size: 15.5px !important;
+ }
+ .a4-status-pill {
+ font-size: 11px !important;
+ padding: 2.5px 8px !important;
+ }
+ .a4-header-grid {
+ margin-bottom: 6px !important;
+ border: 1.8px solid #000 !important;
+ }
+ .a4-header-cell {
+ padding: 5px 10px !important;
+ font-size: 12.5px !important;
+ }
+ .a4-header-cell span.val-big {
+ font-size: 15px !important;
+ }
+ .a4-two-col {
+ grid-template-columns: 1fr 1fr !important;
+ gap: 10px !important;
+ }
+ .a4-table th {
+ padding: 3.5px 5px !important;
+ height: 20px !important;
+ font-size: 11px !important;
+ }
+ .a4-table td {
+ padding: 2.5px 5px !important;
+ height: 18.5px !important;
+ font-size: 11px !important;
+ line-height: 1.12 !important;
+ }
+ .a4-table td.roll-col {
+ font-size: 11.5px !important;
+ }
+ .a4-footer-grid {
+ grid-template-columns: repeat(4, 1fr) !important;
+ margin-top: 6px !important;
+ padding: 5px 9px !important;
+ font-size: 11.5px !important;
+ }
+ .a4-sign-row {
+ margin-top: 6px !important;
+ font-size: 11px !important;
+ }
+ }
+
  </style>
 </head>
 <body>
@@ -504,7 +749,7 @@
  <header>
  <div class="header-inner">
  <div class="brand">
- <div class="logo-badge">V1.6</div>
+ <div class="logo-badge">V2.2</div>
  <div style="min-width:0;">
  <h1>PVD Stock & Roll Picker</h1>
  <p id="sheetStatusText">880 Roll • 40 Set × 22 • Sheet Sync</p>
@@ -534,9 +779,14 @@
  <p id="cardItemMaster" class="item-code mono">SAD250 000 010 220</p>
  <p id="cardDescription" class="item-desc">PVD AD250 0.1mx220m</p>
  </div>
- <button type="button" class="btn-secondary" style="width:auto; padding:7px 10px; flex-shrink:0;" onclick="openEditLotModal(state.activeLotId)">
+ <div style="display:flex; flex-direction:column; gap:6px; flex-shrink:0;">
+ <button type="button" class="btn-secondary" style="width:auto; padding:6px 10px; font-size:11px;" onclick="openEditLotModal(state.activeLotId)">
  ✏️ Edit Lot
  </button>
+ <button type="button" class="btn-sm-primary" style="padding:6px 10px; font-size:11px; font-weight:800;" onclick="openA4ReportModal(state.activeLotId)">
+ 📄 Report A4
+ </button>
+ </div>
  </div>
 
  <div class="stats-grid">
@@ -582,9 +832,14 @@
  <span>Hujung Grid (Set #40 • 859-880)</span>
  <span id="bottomSummaryText" style="color:var(--primary);">0 / 40 Set</span>
  </div>
- <button type="button" class="btn-primary" style="margin-bottom:8px;" onclick="switchRelativeLot(1, true)">
- <span id="nextLotBigBtnText">Ke Lot Seterusnya →</span>
+ <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+ <button type="button" class="btn-secondary" style="font-weight:800; border-color:var(--primary-border); color:var(--primary);" onclick="openA4ReportModal(state.activeLotId)">
+ 📄 Jana Report A4
  </button>
+ <button type="button" class="btn-primary" onclick="switchRelativeLot(1, true)">
+ <span id="nextLotBigBtnText">Lot Seterusnya →</span>
+ </button>
+ </div>
  <button type="button" class="btn-secondary" onclick="scrollToTopSmooth()">↑ Naik ke Atas</button>
  </div>
  </section>
@@ -810,6 +1065,23 @@
  </div>
  </div>
 
+ <!-- MODAL: A4 REPORT -->
+ <div id="a4ReportModal" class="modal-backdrop center hidden">
+ <div class="report-modal-box">
+ <div class="report-toolbar no-print">
+ <div>
+ <div style="font-size:11px; font-weight:800; color:#059669;">PRATONTON LAPORAN LOT (A4 LANDSCAPE • TENGAH KIRI-KANAN • BAWAH 4CM)</div>
+ <div id="a4ModalSubtitle" style="font-size:13px; font-weight:800;">V008135 • AD250</div>
+ </div>
+ <div style="display:flex; gap:6px; align-items:center;">
+ <button type="button" class="btn-primary" style="width:auto; padding:8px 14px; font-size:12px;" onclick="window.print()">🖨️ Cetak / Simpan PDF A4</button>
+ <button type="button" class="btn-icon" style="background:#f1f5f9; color:#0f172a; border-color:#cbd5e1;" onclick="closeA4ReportModal()">✕</button>
+ </div>
+ </div>
+ <div id="a4PrintableContent" class="a4-sheet"></div>
+ </div>
+ </div>
+
  <!-- TOAST -->
  <div id="toastContainer" class="toast hidden">
  <span id="toastMsg">Disimpan</span>
@@ -817,7 +1089,7 @@
  </div>
 
  <script>
- const STORAGE_KEY = 'pvd_stock_picker_v1_6';
+ const STORAGE_KEY = 'pvd_stock_picker_v2_2';
 
  const DEFAULT_MASTERS = [
  { id: 'm1', article: 'AD530C', itemMaster: 'SAD530C 000 010 270', description: 'PVD AD530C 0.1x220M' },
@@ -876,7 +1148,7 @@
 
  function loadState() {
  try {
- const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('pvd_stock_picker_v1_5') || localStorage.getItem('pvd_stock_picker_v1_4') || localStorage.getItem('pvd_stock_picker_v1_3') || localStorage.getItem('pvd_stock_picker_v1_2');
+ const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('pvd_stock_picker_v2_1') || localStorage.getItem('pvd_stock_picker_v2_0') || localStorage.getItem('pvd_stock_picker_v1_9') || localStorage.getItem('pvd_stock_picker_v1_8') || localStorage.getItem('pvd_stock_picker_v1_7') || localStorage.getItem('pvd_stock_picker_v1_6') || localStorage.getItem('pvd_stock_picker_v1_5') || localStorage.getItem('pvd_stock_picker_v1_4') || localStorage.getItem('pvd_stock_picker_v1_3') || localStorage.getItem('pvd_stock_picker_v1_2');
  if (!raw) return createInitialState();
  const parsed = JSON.parse(raw);
  if (!parsed || !Array.isArray(parsed.masters) || !parsed.masters.length) {
@@ -1148,14 +1420,13 @@ function toggleSetPicked(setIdx) {
  const idx = state.lots.findIndex(function(l) { return l.id === lot.id; });
  const nextLot = state.lots.length > 1 ? state.lots[(idx + 1) % state.lots.length] : null;
  if (nextLot) {
- showToast('✓ Lot ' + lot.lotNo + ' Lengkap (40/40)!', 'Buka ' + nextLot.lotNo + ' →', function() {
- state.activeLotId = nextLot.id;
- saveState();
- renderGrid();
- scrollToTopSmooth();
+ showToast('✓ Lot ' + lot.lotNo + ' Lengkap (40/40)!', '📄 Report A4', function() {
+ openA4ReportModal(lot.id);
  });
  } else {
- showToast('✓ Lot ' + lot.lotNo + ' Lengkap (40/40)!');
+ showToast('✓ Lot ' + lot.lotNo + ' Lengkap (40/40)!', '📄 Report A4', function() {
+ openA4ReportModal(lot.id);
+ });
  }
  }
  }
@@ -1439,6 +1710,7 @@ function toggleSetPicked(setIdx) {
  '<div style="font-size:11px; color:var(--text-muted); margin-top:4px;">Diambil: <b>' + stats.pickedCount + '/40</b> Set (' + stats.totalRolls + ' roll) • A7: <b>' + stats.a7Count + '</b></div>' +
  '</div>' +
  '<div class="list-item-actions">' +
+ '<button type="button" onclick="openA4ReportModal(\'' + lot.id + '\')" style="background:var(--primary-soft); color:var(--primary); border:1px solid var(--primary-border); padding:7px 9px; font-size:12px;">📄 A4</button>' +
  '<button type="button" onclick="openEditLotModal(\'' + lot.id + '\')" style="background:var(--surface); color:var(--text); border:1px solid var(--border); padding:7px 9px; font-size:12px;">✏️ Edit</button>' +
  '<button type="button" onclick="activateLotAndGoGrid(\'' + lot.id + '\')" style="background:var(--primary); color:#fff; padding:7px 11px; font-size:12px;">Buka</button>' +
  deleteBtnHtml +
@@ -1868,6 +2140,103 @@ function resetAllData() {
  } finally {
  if (btn) btn.disabled = false;
  }
+ }
+
+ /* ==================== A4 REPORT GENERATOR ==================== */
+ function buildA4HalfTableRows(lot, startIdx, endIdx) {
+ let rowsHtml = '';
+ for (let i = startIdx; i <= endIdx; i++) {
+ const range = getSetRange(i);
+ const s = (lot.sets && lot.sets[i]) ? lot.sets[i] : { picked: false, date: '', a7: [] };
+ const checkMark = s.picked ? '✓' : '';
+ const a7Str = (Array.isArray(s.a7) && s.a7.length > 0)
+ ? s.a7.map(function(n) { return String(n).padStart(3, '0'); }).join(', ')
+ : '';
+ const dateStr = s.picked ? formatDateShort(s.date) : '';
+
+ rowsHtml +=
+ '<tr>' +
+ '<td style="width:26px; font-weight:700;">' + i + '</td>' +
+ '<td class="roll-col">' + range.label + '</td>' +
+ '<td style="width:26px; font-weight:900; font-size:13px;">' + checkMark + '</td>' +
+ '<td class="a7-col" style="width:62px;">' + a7Str + '</td>' +
+ '<td style="width:58px; font-size:10px;">' + dateStr + '</td>' +
+ '</tr>';
+ }
+ return rowsHtml;
+ }
+
+ function openA4ReportModal(lotId) {
+ const lot = state.lots.find(function(l) { return l.id === lotId; }) || getActiveLot();
+ const master = getMasterById(lot.masterId);
+ const stats = getLotStats(lot);
+
+ const allA7Rolls = [];
+ const datesSet = {};
+ for (let i = 1; i <= 40; i++) {
+ const s = lot.sets ? lot.sets[i] : null;
+ if (!s) continue;
+ if (s.picked && s.date) datesSet[s.date] = true;
+ if (Array.isArray(s.a7) && s.a7.length) {
+ s.a7.forEach(function(r) { allA7Rolls.push(String(r).padStart(3, '0')); });
+ }
+ }
+ const sortedDates = Object.keys(datesSet).sort();
+ const dateRangeLabel = sortedDates.length
+ ? (sortedDates.length === 1
+ ? formatDateFull(sortedDates[0])
+ : formatDateShort(sortedDates[0]) + ' – ' + formatDateShort(sortedDates[sortedDates.length - 1]))
+ : '-';
+
+ const statusLabel = stats.isComplete
+ ? 'SELESAI (40/40 SET • 880 ROLL)'
+ : 'DALAM PROSES (' + stats.pickedCount + '/40 SET)';
+
+ document.getElementById('a4ModalSubtitle').textContent = lot.lotNo + ' • ' + master.article + ' (' + stats.pickedCount + '/40)';
+
+ const tableHeadHtml =
+ '<thead>' +
+ '<tr>' +
+ '<th>#</th>' +
+ '<th>ROLL NO</th>' +
+ '<th>✓</th>' +
+ '<th>A7</th>' +
+ '<th>DATE</th>' +
+ '</tr>' +
+ '</thead>';
+
+ const sheetHtml =
+ '<div class="a4-title-bar">' +
+ '<div class="a4-main-title">PVD LOT CHECKING & ROLL PICKING RECORD</div>' +
+ '<div class="a4-status-pill">' + statusLabel + '</div>' +
+ '</div>' +
+ '<div class="a4-header-grid">' +
+ '<div class="a4-header-cell">LOT NO.: <span class="mono val-big">' + lot.lotNo + '</span></div>' +
+ '<div class="a4-header-cell">ARTICLE: <span class="mono val-big">' + master.article + '</span></div>' +
+ '<div class="a4-header-cell no-bb">ITEM MASTER: <span class="mono val-big">' + master.itemMaster + '</span></div>' +
+ '<div class="a4-header-cell no-bb">DESCRIPTION: <span class="val-big">' + master.description + '</span></div>' +
+ '</div>' +
+ '<div class="a4-two-col">' +
+ '<table class="a4-table">' + tableHeadHtml + '<tbody>' + buildA4HalfTableRows(lot, 1, 20) + '</tbody></table>' +
+ '<table class="a4-table">' + tableHeadHtml + '<tbody>' + buildA4HalfTableRows(lot, 21, 40) + '</tbody></table>' +
+ '</div>' +
+ '<div class="a4-footer-grid">' +
+ '<div><b>Set Diambil:</b> ' + stats.pickedCount + ' / 40</div>' +
+ '<div><b>Jumlah Roll:</b> ' + stats.totalRolls + ' / 880</div>' +
+ '<div><b>Roll A7:</b> ' + stats.a7Count + (allA7Rolls.length ? ' (' + allA7Rolls.join(', ') + ')' : '') + '</div>' +
+ '<div><b>Tarikh:</b> ' + dateRangeLabel + '</div>' +
+ '</div>' +
+ '<div class="a4-sign-row">' +
+ '<div>Disemak oleh: ________________________</div>' +
+ '<div style="text-align:right;">Tarikh Cetak: ' + formatDateFull(getTodayISO()) + '</div>' +
+ '</div>';
+
+ document.getElementById('a4PrintableContent').innerHTML = sheetHtml;
+ document.getElementById('a4ReportModal').classList.remove('hidden');
+ }
+
+ function closeA4ReportModal() {
+ document.getElementById('a4ReportModal').classList.add('hidden');
  }
 
  // INITIALIZE

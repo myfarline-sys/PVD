@@ -3,7 +3,7 @@
 <head>
  <meta charset="UTF-8" />
  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
- <title>PVD Stock Picker V2.9</title>
+ <title>PVD Stock Picker V3.1</title>
  <style>
  :root {
  --bg: #f1f5f9;
@@ -879,6 +879,46 @@
  background: var(--danger);
  }
 
+ 
+/* LOCKED SET & EXCEL TRANSFER VERIFICATION */
+ .set-card.locked-set {
+ border: 2px solid #0f172a;
+ box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18);
+ }
+ html.dark .set-card.locked-set {
+ border: 2px solid #fbbf24;
+ }
+ .lock-badge {
+ background: rgba(15, 23, 42, 0.78);
+ color: #ffffff;
+ padding: 2px 6px;
+ border-radius: 6px;
+ font-size: 9.5px;
+ font-weight: 800;
+ letter-spacing: 0.2px;
+ display: inline-flex;
+ align-items: center;
+ gap: 2px;
+ }
+ .copied-confirm-box {
+ margin-top: 10px;
+ padding: 10px 12px;
+ border-radius: 12px;
+ background: var(--primary-soft);
+ border: 1px solid var(--primary-border);
+ color: var(--primary);
+ font-size: 11.5px;
+ font-weight: 700;
+ display: flex;
+ flex-direction: column;
+ gap: 8px;
+ }
+ .copied-confirm-actions {
+ display: grid;
+ grid-template-columns: 1fr 1fr;
+ gap: 8px;
+ }
+
  </style>
 </head>
 <body>
@@ -888,7 +928,7 @@
  <div class="header-inner">
  <div class="header-top-row">
  <div class="brand">
- <div class="logo-badge">V2.9</div>
+ <div class="logo-badge">V3.1</div>
  <h1>PVD Stock Picker</h1>
  </div>
  <div class="header-actions">
@@ -1036,6 +1076,25 @@
  </button>
  <button type="button" id="btnPushSheet" class="btn-secondary" style="font-weight:800; border-color:var(--primary-border); color:var(--primary);" onclick="pushToGoogleSheet()">
  ☁️ Hantar ke Google Sheet
+ </button>
+ </div>
+
+ <div id="excelCopyConfirmPanel" class="copied-confirm-box hidden">
+ <div id="excelCopyConfirmText">✓ Rekod telah disalin. Sahkan bahawa data sudah ditampal ke Excel OneDrive dan lock kotak set yang terlibat?</div>
+ <div class="copied-confirm-actions">
+ <button type="button" class="btn-primary" style="padding:8px 10px; font-size:12px;" onclick="confirmAndLockCopiedSets()">
+ 🔒 Sah &amp; Lock Set Disalin
+ </button>
+ <button type="button" class="btn-secondary" style="padding:8px 10px; font-size:12px;" onclick="dismissCopyConfirmPanel()">
+ Tutup
+ </button>
+ </div>
+ </div>
+
+ <div style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; gap:8px;">
+ <span style="font-size:11px; color:var(--text-muted); font-weight:600;">Kunci set secara manual untuk cegah perubahan tidak sengaja:</span>
+ <button type="button" class="btn-secondary" style="width:auto; padding:6px 10px; font-size:11px; font-weight:800;" onclick="lockAllPickedInActiveLot()">
+ 🔒 Lock Semua Set Diambil
  </button>
  </div>
  </div>
@@ -1245,7 +1304,7 @@
  </div>
 
  <script>
- const STORAGE_KEY = 'pvd_stock_picker_v2_9';
+ const STORAGE_KEY = 'pvd_stock_picker_v3_1';
  const DEFAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwEd-7Hf7W7uDcB2hv5kr4lvhBGkbVcYzmHChbA3uUaIusVdfecxe0t5nFxozP3hwK_UQ/exec';
 
  const DEFAULT_MASTERS = [
@@ -1314,7 +1373,7 @@
 
  function loadState() {
  try {
- const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('pvd_stock_picker_v2_8') || localStorage.getItem('pvd_stock_picker_v2_7') || localStorage.getItem('pvd_stock_picker_v2_6') || localStorage.getItem('pvd_stock_picker_v2_5') || localStorage.getItem('pvd_stock_picker_v2_4') || localStorage.getItem('pvd_stock_picker_v2_3') || localStorage.getItem('pvd_stock_picker_v2_2') || localStorage.getItem('pvd_stock_picker_v2_1') || localStorage.getItem('pvd_stock_picker_v2_0') || localStorage.getItem('pvd_stock_picker_v1_9') || localStorage.getItem('pvd_stock_picker_v1_8') || localStorage.getItem('pvd_stock_picker_v1_7') || localStorage.getItem('pvd_stock_picker_v1_6') || localStorage.getItem('pvd_stock_picker_v1_5') || localStorage.getItem('pvd_stock_picker_v1_4') || localStorage.getItem('pvd_stock_picker_v1_3') || localStorage.getItem('pvd_stock_picker_v1_2');
+ const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('pvd_stock_picker_v3_0') || localStorage.getItem('pvd_stock_picker_v2_9') || localStorage.getItem('pvd_stock_picker_v2_8') || localStorage.getItem('pvd_stock_picker_v2_7') || localStorage.getItem('pvd_stock_picker_v2_6') || localStorage.getItem('pvd_stock_picker_v2_5') || localStorage.getItem('pvd_stock_picker_v2_4') || localStorage.getItem('pvd_stock_picker_v2_3') || localStorage.getItem('pvd_stock_picker_v2_2') || localStorage.getItem('pvd_stock_picker_v2_1') || localStorage.getItem('pvd_stock_picker_v2_0') || localStorage.getItem('pvd_stock_picker_v1_9') || localStorage.getItem('pvd_stock_picker_v1_8') || localStorage.getItem('pvd_stock_picker_v1_7') || localStorage.getItem('pvd_stock_picker_v1_6') || localStorage.getItem('pvd_stock_picker_v1_5') || localStorage.getItem('pvd_stock_picker_v1_4') || localStorage.getItem('pvd_stock_picker_v1_3') || localStorage.getItem('pvd_stock_picker_v1_2');
  if (!raw) return createInitialState();
  const parsed = JSON.parse(raw);
  if (!parsed || !Array.isArray(parsed.masters) || !parsed.masters.length) {
@@ -1596,14 +1655,20 @@ function showToast(msg, actionLabel, actionCallback) {
  ? '⚠️ A7: ' + setData.a7.map(function(n) { return String(n).padStart(3, '0'); }).join(', ')
  : '+ A7 (Max 2)';
 
+ const isLocked = !!(setData.picked && setData.locked);
+ if (isLocked) card.classList.add('locked-set');
+
  const topRightHtml = setData.picked
- ? '<button type="button" class="date-chip" onclick="event.stopPropagation(); openDateModal(' + i + ')">📅 ' + formatDateShort(setData.date) + '</button>'
+ ? '<div style="display:flex; align-items:center; gap:4px;">' +
+ (isLocked ? '<button type="button" class="lock-badge" onclick="event.stopPropagation(); toggleLockSet(' + i + ')" title="Buka kunci set">🔒</button>' : '') +
+ '<button type="button" class="date-chip" onclick="event.stopPropagation(); openDateModal(' + i + ')">📅 ' + formatDateShort(setData.date) + '</button>' +
+ '</div>'
  : '<span class="set-roll-hint">22 roll</span>';
 
  card.innerHTML =
  '<div onclick="toggleSetPicked(' + i + ')" style="cursor:pointer;">' +
  '<div class="set-top">' +
- '<span class="set-num">' + (setData.picked ? '✓ ' : '') + '#' + String(i).padStart(2, '0') + '</span>' +
+ '<span class="set-num">' + (setData.picked ? '✓ ' : '') + '#' + String(i).padStart(2, '0') + (isLocked ? ' • LOCKED' : '') + '</span>' +
  topRightHtml +
  '</div>' +
  '<div class="set-range mono">' + range.label + '</div>' +
@@ -1660,12 +1725,19 @@ function showToast(msg, actionLabel, actionCallback) {
 function toggleSetPicked(setIdx) {
  const lot = getActiveLot();
  if (!lot.sets) lot.sets = {};
- const prev = lot.sets[setIdx] || { picked: false, date: '', a7: [] };
+ const prev = lot.sets[setIdx] || { picked: false, date: '', a7: [], locked: false };
+ if (prev.locked) {
+ showToast('🔒 Set #' + String(setIdx).padStart(2, '0') + ' dikunci (sudah disalin ke Excel)', '🔓 Buka Kunci', function() {
+ toggleLockSet(setIdx);
+ });
+ return;
+ }
  const nowPicked = !prev.picked;
  lot.sets[setIdx] = {
  picked: nowPicked,
  date: nowPicked ? (prev.date || getTodayISO()) : '',
- a7: prev.a7 || []
+ a7: prev.a7 || [],
+ locked: false
  };
  saveState();
  renderGrid();
@@ -2166,6 +2238,7 @@ function resetAllData() {
  colE: lot.lotNo,
  colF: range.label,
  colG: '1',
+ colI: s.locked ? '1' : '',
  isA7: false
  });
 
@@ -2181,6 +2254,7 @@ function resetAllData() {
  colE: lot.lotNo + '-A7',
  colF: String(rollNum).padStart(3, '0'),
  colG: '',
+ colI: s.locked ? '1' : '',
  isA7: true
  });
  });
@@ -2263,7 +2337,6 @@ function resetAllData() {
 
  try {
  await navigator.clipboard.writeText(tsv);
- showToast('✓ ' + rows.length + ' baris disalin! Paste di Lajur B Excel');
  } catch (err) {
  const ta = document.createElement('textarea');
  ta.value = tsv;
@@ -2271,8 +2344,79 @@ function resetAllData() {
  ta.select();
  document.execCommand('copy');
  document.body.removeChild(ta);
- showToast('✓ ' + rows.length + ' baris disalin! Paste di Lajur B Excel');
  }
+ lastCopiedRowsRef = rows.slice();
+ const panel = document.getElementById('excelCopyConfirmPanel');
+ const txt = document.getElementById('excelCopyConfirmText');
+ if (panel && txt) {
+ const lotNos = Array.from(new Set(rows.map(function(r) { return r.lotNo; })));
+ txt.innerHTML = '✓ <b>' + rows.length + ' baris</b> disalin untuk Lot <b>' + lotNos.join(', ') + '</b>. Sahkan data sudah masuk Excel OneDrive dan lock kotak set yang diambil?';
+ panel.classList.remove('hidden');
+ }
+ showToast('✓ ' + rows.length + ' baris disalin! Paste di Lajur B Excel', '🔒 Lock Set', function() {
+ confirmAndLockCopiedSets();
+ });
+ }
+
+ let lastCopiedRowsRef = [];
+
+ function toggleLockSet(setIdx) {
+ const lot = getActiveLot();
+ if (!lot.sets || !lot.sets[setIdx]) return;
+ const cur = lot.sets[setIdx];
+ if (!cur.picked) {
+ showToast('Hanya set yang sudah diambil boleh dikunci');
+ return;
+ }
+ cur.locked = !cur.locked;
+ saveState();
+ if (currentTab === 'grid') renderGrid();
+ autoSyncActiveLotToSheet();
+ showToast(cur.locked ? ('🔒 Set #' + String(setIdx).padStart(2, '0') + ' dikunci') : ('🔓 Kunci Set #' + String(setIdx).padStart(2, '0') + ' dibuka'));
+ }
+
+ function confirmAndLockCopiedSets() {
+ if (!lastCopiedRowsRef || !lastCopiedRowsRef.length) {
+ lockAllPickedInActiveLot();
+ return;
+ }
+ let lockedCount = 0;
+ lastCopiedRowsRef.forEach(function(r) {
+ const targetLot = state.lots.find(function(l) { return l.lotNo === r.lotNo; });
+ const idx = parseInt(r.setIdx, 10);
+ if (targetLot && targetLot.sets && targetLot.sets[idx] && targetLot.sets[idx].picked) {
+ if (!targetLot.sets[idx].locked) {
+ targetLot.sets[idx].locked = true;
+ lockedCount++;
+ }
+ }
+ });
+ saveState();
+ dismissCopyConfirmPanel();
+ if (currentTab === 'grid') renderGrid();
+ autoSyncActiveLotToSheet();
+ showToast('✓ Disahkan & dikunci (' + lockedCount + ' set baharu dikunci)');
+ }
+
+ function lockAllPickedInActiveLot() {
+ const lot = getActiveLot();
+ if (!lot.sets) return;
+ let count = 0;
+ for (let i = 1; i <= 40; i++) {
+ if (lot.sets[i] && lot.sets[i].picked && !lot.sets[i].locked) {
+ lot.sets[i].locked = true;
+ count++;
+ }
+ }
+ saveState();
+ if (currentTab === 'grid') renderGrid();
+ if (count) autoSyncActiveLotToSheet();
+ showToast(count ? ('🔒 ' + count + ' set dalam Lot ' + lot.lotNo + ' dikunci') : 'Semua set diambil sudah dikunci');
+ }
+
+ function dismissCopyConfirmPanel() {
+ const panel = document.getElementById('excelCopyConfirmPanel');
+ if (panel) panel.classList.add('hidden');
  }
 
  /* ==================== GOOGLE SHEETS SYNC ==================== */
@@ -2318,11 +2462,25 @@ function resetAllData() {
  }) || state.masters[0];
 
  const localIdx = state.lots.findIndex(function(l) { return l.lotNo === remoteL.lotNo; });
+ const existingLocalLot = localIdx !== -1 ? state.lots[localIdx] : null;
+ const normalizedSets = {};
+ const remoteSets = remoteL.sets || {};
+ Object.keys(remoteSets).forEach(function(k) {
+ const rs = remoteSets[k] || {};
+ const prevLocalSet = (existingLocalLot && existingLocalLot.sets && existingLocalLot.sets[k]) ? existingLocalLot.sets[k] : {};
+ const isRemoteLocked = !!(rs.locked === true || String(rs.locked || '').trim() === '1' || String(rs.update || '').trim() === '1');
+ normalizedSets[k] = {
+ picked: !!(rs.picked || isRemoteLocked),
+ date: rs.date || prevLocalSet.date || getTodayISO(),
+ a7: Array.isArray(rs.a7) ? rs.a7 : (prevLocalSet.a7 || []),
+ locked: isRemoteLocked || !!prevLocalSet.locked
+ };
+ });
  const mergedLot = {
  id: remoteL.id || ('lot_' + remoteL.lotNo),
  lotNo: remoteL.lotNo,
  masterId: matchedMaster.id,
- sets: remoteL.sets || {}
+ sets: normalizedSets
  };
 
  if (localIdx !== -1) {

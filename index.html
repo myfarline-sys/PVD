@@ -3,7 +3,7 @@
 <head>
  <meta charset="UTF-8" />
  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
- <title>PVD Stock & Roll Picker V2.6</title>
+ <title>PVD Stock Picker V2.9</title>
  <style>
  :root {
  --bg: #f1f5f9;
@@ -888,8 +888,8 @@
  <div class="header-inner">
  <div class="header-top-row">
  <div class="brand">
- <div class="logo-badge">V2.6</div>
- <h1>PVD Stock &amp; Roll Picker</h1>
+ <div class="logo-badge">V2.9</div>
+ <h1>PVD Stock Picker</h1>
  </div>
  <div class="header-actions">
  <button type="button" id="btnSyncPull" class="btn-sm-primary" onclick="pullFromGoogleSheet()" title="Tarik data dari Google Sheet">🔄 Tarik</button>
@@ -1245,13 +1245,34 @@
  </div>
 
  <script>
- const STORAGE_KEY = 'pvd_stock_picker_v2_6';
+ const STORAGE_KEY = 'pvd_stock_picker_v2_9';
  const DEFAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwEd-7Hf7W7uDcB2hv5kr4lvhBGkbVcYzmHChbA3uUaIusVdfecxe0t5nFxozP3hwK_UQ/exec';
 
  const DEFAULT_MASTERS = [
- { id: 'm1', article: 'AD530C', itemMaster: 'SAD530C 000 010 270', description: 'PVD AD530C 0.1x220M' },
- { id: 'm2', article: 'AD550', itemMaster: 'SAD550 003 010 210', description: 'PVD AD550 0.1x210m' },
- { id: 'm3', article: 'AD250', itemMaster: 'SAD250 000 010 220', description: 'PVD AD250 0.1mx220m' }
+ { id: 'm_ad250', article: 'AD250', itemMaster: 'SAD250 000 010 220', description: 'PVD AD250 0.1mx220m' },
+ { id: 'm_ad250_270', article: 'AD250', itemMaster: 'SAD250 000 010 270', description: 'PVD AD250 0.1mx270m' },
+ { id: 'm_ad530_005', article: 'AD530', itemMaster: 'SAD530 005 010 270', description: 'PVD AD530 0.1mx270m' },
+ { id: 'm_ad530c_000', article: 'AD530C', itemMaster: 'SAD530C 000 010 270', description: 'PVD AD530C 0.1x220M' },
+ { id: 'm_ad530c_001', article: 'AD530C', itemMaster: 'SAD530C 001 010 270', description: 'PVD AD530C 0.1mx270m' },
+ { id: 'm_ad530c_005', article: 'AD530C', itemMaster: 'SAD530C 005 010 270', description: 'PVD AD530C 0.1mx270m' },
+ { id: 'm_ad550', article: 'AD550', itemMaster: 'SAD550 003 010 210', description: 'PVD AD550 0.1x210m' },
+ { id: 'm_hb53', article: 'HB53', itemMaster: 'SHB53 000 010 270', description: 'PVD HB53 0.1mx270m' }
+ ];
+
+ const DEFAULT_LOTS_TEMPLATE = [
+ {
+ id: 'lot_1',
+ lotNo: 'V008135',
+ masterId: 'm_ad250',
+ sets: {
+ 1: { picked: true, date: getTodayISO(), a7: [] },
+ 2: { picked: true, date: getTodayISO(), a7: [23] }
+ }
+ },
+ { id: 'lot_2', lotNo: 'V008765', masterId: 'm_ad530c_000', sets: {} },
+ { id: 'lot_3', lotNo: 'V008345', masterId: 'm_ad550', sets: {} },
+ { id: 'lot_4', lotNo: 'V008127', masterId: 'm_ad250_270', sets: {} },
+ { id: 'lot_5', lotNo: 'V008111', masterId: 'm_ad550', sets: {} }
  ];
 
  function getTodayISO() {
@@ -1278,19 +1299,7 @@
  autoSyncSheet: true,
  lastSyncText: '',
  masters: JSON.parse(JSON.stringify(DEFAULT_MASTERS)),
- lots: [
- {
- id: 'lot_1',
- lotNo: 'V008135',
- masterId: 'm3',
- sets: {
- 1: { picked: true, date: getTodayISO(), a7: [] },
- 2: { picked: true, date: getTodayISO(), a7: [23] }
- }
- },
- { id: 'lot_2', lotNo: 'V008765', masterId: 'm1', sets: {} },
- { id: 'lot_3', lotNo: 'V008345', masterId: 'm2', sets: {} }
- ],
+ lots: JSON.parse(JSON.stringify(DEFAULT_LOTS_TEMPLATE)),
  activeLotId: 'lot_1'
  };
  }
@@ -1305,15 +1314,38 @@
 
  function loadState() {
  try {
- const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('pvd_stock_picker_v2_5') || localStorage.getItem('pvd_stock_picker_v2_4') || localStorage.getItem('pvd_stock_picker_v2_3') || localStorage.getItem('pvd_stock_picker_v2_2') || localStorage.getItem('pvd_stock_picker_v2_1') || localStorage.getItem('pvd_stock_picker_v2_0') || localStorage.getItem('pvd_stock_picker_v1_9') || localStorage.getItem('pvd_stock_picker_v1_8') || localStorage.getItem('pvd_stock_picker_v1_7') || localStorage.getItem('pvd_stock_picker_v1_6') || localStorage.getItem('pvd_stock_picker_v1_5') || localStorage.getItem('pvd_stock_picker_v1_4') || localStorage.getItem('pvd_stock_picker_v1_3') || localStorage.getItem('pvd_stock_picker_v1_2');
+ const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('pvd_stock_picker_v2_8') || localStorage.getItem('pvd_stock_picker_v2_7') || localStorage.getItem('pvd_stock_picker_v2_6') || localStorage.getItem('pvd_stock_picker_v2_5') || localStorage.getItem('pvd_stock_picker_v2_4') || localStorage.getItem('pvd_stock_picker_v2_3') || localStorage.getItem('pvd_stock_picker_v2_2') || localStorage.getItem('pvd_stock_picker_v2_1') || localStorage.getItem('pvd_stock_picker_v2_0') || localStorage.getItem('pvd_stock_picker_v1_9') || localStorage.getItem('pvd_stock_picker_v1_8') || localStorage.getItem('pvd_stock_picker_v1_7') || localStorage.getItem('pvd_stock_picker_v1_6') || localStorage.getItem('pvd_stock_picker_v1_5') || localStorage.getItem('pvd_stock_picker_v1_4') || localStorage.getItem('pvd_stock_picker_v1_3') || localStorage.getItem('pvd_stock_picker_v1_2');
  if (!raw) return createInitialState();
  const parsed = JSON.parse(raw);
  if (!parsed || !Array.isArray(parsed.masters) || !parsed.masters.length) {
  parsed.masters = JSON.parse(JSON.stringify(DEFAULT_MASTERS));
+ } else {
+ DEFAULT_MASTERS.forEach(function(dm) {
+ const exists = parsed.masters.some(function(pm) {
+ return String(pm.article || '').trim().toUpperCase() === dm.article &&
+ String(pm.itemMaster || '').trim().toUpperCase() === dm.itemMaster.toUpperCase();
+ });
+ if (!exists) {
+ parsed.masters.push(JSON.parse(JSON.stringify(dm)));
+ }
+ });
  }
  if (!Array.isArray(parsed.lots) || !parsed.lots.length) {
  return createInitialState();
  }
+ DEFAULT_LOTS_TEMPLATE.forEach(function(dl) {
+ const exists = parsed.lots.some(function(pl) {
+ return String(pl.lotNo || '').trim().toUpperCase() === dl.lotNo;
+ });
+ if (!exists) {
+ parsed.lots.push(JSON.parse(JSON.stringify(dl)));
+ }
+ });
+ parsed.lots.forEach(function(pl) {
+ if (!parsed.masters.some(function(pm) { return pm.id === pl.masterId; })) {
+ pl.masterId = parsed.masters[0].id;
+ }
+ });
  if (!parsed.lots.some(function(l) { return l.id === parsed.activeLotId; })) {
  parsed.activeLotId = parsed.lots[0].id;
  }
@@ -2018,7 +2050,7 @@ function toggleSetPicked(setIdx) {
  function exportBackupJSON() {
  try {
  const backupPayload = {
- app: 'PVD Stock & Roll Picker',
+ app: 'PVD Stock Picker',
  version: 'V1.6',
  exportedAt: new Date().toISOString(),
  data: state
@@ -2280,6 +2312,8 @@ function resetAllData() {
  if (Array.isArray(data.lots) && data.lots.length) {
  data.lots.forEach(function(remoteL) {
  const matchedMaster = state.masters.find(function(m) {
+ return m.article === remoteL.article && (!remoteL.itemMaster || m.itemMaster === remoteL.itemMaster);
+ }) || state.masters.find(function(m) {
  return m.article === remoteL.article;
  }) || state.masters[0];
 

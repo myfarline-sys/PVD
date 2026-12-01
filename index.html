@@ -3,7 +3,7 @@
 <head>
  <meta charset="UTF-8" />
  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
- <title>PVD Stock Picker V3.2</title>
+ <title>PVD Stock Picker V3.5</title>
  <style>
  :root {
  --bg: #f1f5f9;
@@ -928,7 +928,7 @@
  <div class="header-inner">
  <div class="header-top-row">
  <div class="brand">
- <div class="logo-badge">V3.2</div>
+ <div class="logo-badge">V3.5</div>
  <h1>PVD Stock Picker</h1>
  </div>
  <div class="header-actions">
@@ -1304,7 +1304,7 @@
  </div>
 
  <script>
- const STORAGE_KEY = 'pvd_stock_picker_v3_2';
+ const STORAGE_KEY = 'pvd_stock_picker_v3_5';
  const DEFAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwEd-7Hf7W7uDcB2hv5kr4lvhBGkbVcYzmHChbA3uUaIusVdfecxe0t5nFxozP3hwK_UQ/exec';
 
  const DEFAULT_MASTERS = [
@@ -1314,24 +1314,24 @@
  { id: 'm_ad530c_000', article: 'AD530C', itemMaster: 'SAD530C 000 010 270', description: 'PVD AD530C 0.1x220M' },
  { id: 'm_ad530c_001', article: 'AD530C', itemMaster: 'SAD530C 001 010 270', description: 'PVD AD530C 0.1mx270m' },
  { id: 'm_ad530c_005', article: 'AD530C', itemMaster: 'SAD530C 005 010 270', description: 'PVD AD530C 0.1mx270m' },
+ { id: 'm_ad540_001', article: 'AD540', itemMaster: 'SAD540 001 010 220', description: 'PVD AD540 0.1mx220m' },
  { id: 'm_ad550', article: 'AD550', itemMaster: 'SAD550 003 010 210', description: 'PVD AD550 0.1x210m' },
  { id: 'm_hb53', article: 'HB53', itemMaster: 'SHB53 000 010 270', description: 'PVD HB53 0.1mx270m' }
  ];
 
  const DEFAULT_LOTS_TEMPLATE = [
- {
- id: 'lot_1',
- lotNo: 'V008135',
- masterId: 'm_ad250',
- sets: {
- 1: { picked: true, date: getTodayISO(), a7: [] },
- 2: { picked: true, date: getTodayISO(), a7: [23] }
- }
- },
+ { id: 'lot_1', lotNo: 'V008135', masterId: 'm_ad250', sets: {} },
  { id: 'lot_2', lotNo: 'V008765', masterId: 'm_ad530c_000', sets: {} },
  { id: 'lot_3', lotNo: 'V008345', masterId: 'm_ad550', sets: {} },
  { id: 'lot_4', lotNo: 'V008127', masterId: 'm_ad250_270', sets: {} },
- { id: 'lot_5', lotNo: 'V008111', masterId: 'm_ad550', sets: {} }
+ { id: 'lot_5', lotNo: 'V008111', masterId: 'm_ad550', sets: {} },
+ { id: 'lot_1796107864967', lotNo: 'V008131', masterId: 'm_ad530c_001', sets: {} },
+ { id: 'lot_1796108069646', lotNo: 'V008132', masterId: 'm_ad530c_001', sets: {} },
+ { id: 'lot_1796108103849', lotNo: 'V008133', masterId: 'm_ad530c_001', sets: {} },
+ { id: 'lot_1796094635098', lotNo: 'V008137', masterId: 'm_ad550', sets: {} },
+ { id: 'lot_1796094670555', lotNo: 'V008138', masterId: 'm_ad550', sets: {} },
+ { id: 'lot_1796108419928', lotNo: 'V008139', masterId: 'm_ad540_001', sets: {} },
+ { id: 'lot_1796108435045', lotNo: 'V008140', masterId: 'm_ad540_001', sets: {} }
  ];
 
  function getTodayISO() {
@@ -1373,7 +1373,7 @@
 
  function loadState() {
  try {
- const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('pvd_stock_picker_v3_1') || localStorage.getItem('pvd_stock_picker_v3_0') || localStorage.getItem('pvd_stock_picker_v2_9') || localStorage.getItem('pvd_stock_picker_v2_8') || localStorage.getItem('pvd_stock_picker_v2_7') || localStorage.getItem('pvd_stock_picker_v2_6') || localStorage.getItem('pvd_stock_picker_v2_5') || localStorage.getItem('pvd_stock_picker_v2_4') || localStorage.getItem('pvd_stock_picker_v2_3') || localStorage.getItem('pvd_stock_picker_v2_2') || localStorage.getItem('pvd_stock_picker_v2_1') || localStorage.getItem('pvd_stock_picker_v2_0') || localStorage.getItem('pvd_stock_picker_v1_9') || localStorage.getItem('pvd_stock_picker_v1_8') || localStorage.getItem('pvd_stock_picker_v1_7') || localStorage.getItem('pvd_stock_picker_v1_6') || localStorage.getItem('pvd_stock_picker_v1_5') || localStorage.getItem('pvd_stock_picker_v1_4') || localStorage.getItem('pvd_stock_picker_v1_3') || localStorage.getItem('pvd_stock_picker_v1_2');
+ const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('pvd_stock_picker_v3_4') || localStorage.getItem('pvd_stock_picker_v3_3') || localStorage.getItem('pvd_stock_picker_v3_2') || localStorage.getItem('pvd_stock_picker_v3_1') || localStorage.getItem('pvd_stock_picker_v3_0') || localStorage.getItem('pvd_stock_picker_v2_9') || localStorage.getItem('pvd_stock_picker_v2_8') || localStorage.getItem('pvd_stock_picker_v2_7') || localStorage.getItem('pvd_stock_picker_v2_6') || localStorage.getItem('pvd_stock_picker_v2_5') || localStorage.getItem('pvd_stock_picker_v2_4') || localStorage.getItem('pvd_stock_picker_v2_3') || localStorage.getItem('pvd_stock_picker_v2_2') || localStorage.getItem('pvd_stock_picker_v2_1') || localStorage.getItem('pvd_stock_picker_v2_0') || localStorage.getItem('pvd_stock_picker_v1_9') || localStorage.getItem('pvd_stock_picker_v1_8') || localStorage.getItem('pvd_stock_picker_v1_7') || localStorage.getItem('pvd_stock_picker_v1_6') || localStorage.getItem('pvd_stock_picker_v1_5') || localStorage.getItem('pvd_stock_picker_v1_4') || localStorage.getItem('pvd_stock_picker_v1_3') || localStorage.getItem('pvd_stock_picker_v1_2');
  if (!raw) return createInitialState();
  const parsed = JSON.parse(raw);
  if (!parsed || !Array.isArray(parsed.masters) || !parsed.masters.length) {
@@ -1429,7 +1429,7 @@
  });
  }
 
-  function getActiveLot() {
+ function getActiveLot() {
  return state.lots.find(function(l) { return l.id === state.activeLotId; }) || state.lots[0];
  }
 
@@ -1695,6 +1695,38 @@ function showToast(msg, actionLabel, actionCallback) {
  }
  }
 
+ function syncCatalogToSheet() {
+ if (!state.sheetUrl) return;
+ const lotsMeta = state.lots.map(function(l) {
+ const m = getMasterById(l.masterId);
+ return {
+ lotId: l.id,
+ lotNo: l.lotNo,
+ article: m.article,
+ itemMaster: m.itemMaster,
+ description: m.description
+ };
+ });
+ applySyncIndicators('syncing', 'Master & Lot');
+ fetch(state.sheetUrl, {
+ method: 'POST',
+ mode: 'no-cors',
+ headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+ body: JSON.stringify({
+ allMasters: state.masters,
+ lotsMeta: lotsMeta
+ })
+ }).then(function() {
+ state.lastSyncText = new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' });
+ saveState();
+ applySyncIndicators('synced', 'Master & Lot');
+ updateSheetStatusLabel();
+ }).catch(function(err) {
+ console.error('Sync katalog gagal:', err);
+ applySyncIndicators('error', 'Master & Lot');
+ });
+ }
+
  function autoSyncActiveLotToSheet() {
  if (!state.sheetUrl || !state.autoSyncSheet) return;
  const lot = getActiveLot();
@@ -1714,6 +1746,7 @@ function showToast(msg, actionLabel, actionCallback) {
  mode: 'no-cors',
  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
  body: JSON.stringify({
+ allMasters: state.masters,
  lotsMeta: lotsMeta,
  targetLotNos: [lot.lotNo],
  logRows: logRows
@@ -1988,6 +2021,7 @@ function toggleSetPicked(setIdx) {
  }
 
  saveState();
+ autoSyncActiveLotToSheet();
  closeLotModal();
  if (currentTab === 'grid') renderGrid();
  if (currentTab === 'master') renderMasterAndLots();
@@ -2108,11 +2142,12 @@ function toggleSetPicked(setIdx) {
  description: description
  });
  saveState();
+ syncCatalogToSheet();
  document.getElementById('newMasterArticle').value = '';
  document.getElementById('newMasterCode').value = '';
  document.getElementById('newMasterDesc').value = '';
  renderMasterAndLots();
- showToast('Item ' + article + ' ditambah');
+ showToast('Item ' + article + ' ditambah & diselaraskan');
  }
 
  function deleteMasterItem(id) {
@@ -2123,6 +2158,7 @@ function toggleSetPicked(setIdx) {
  if (l.masterId === id) l.masterId = state.masters[0].id;
  });
  saveState();
+ syncCatalogToSheet();
  renderMasterAndLots();
  showToast('Master item dipadam');
  }
@@ -2428,11 +2464,14 @@ function resetAllData() {
  }
 
  /* ==================== GOOGLE SHEETS SYNC ==================== */
- async function pullFromGoogleSheet() {
+ async function pullFromGoogleSheet(opts) {
+ const isSilent = !!(opts && opts.silent);
  const url = (state.sheetUrl || (document.getElementById('sheetWebhookInput') && document.getElementById('sheetWebhookInput').value.trim()) || '');
  if (!url) {
+ if (!isSilent) {
  switchTab('master');
  showToast('Masukkan Web App URL Google Sheet dahulu');
+ }
  return;
  }
  state.sheetUrl = url;
@@ -2441,7 +2480,7 @@ function resetAllData() {
  const btn = document.getElementById('btnSyncPull');
  if (btn) btn.disabled = true;
  applySyncIndicators('syncing', 'Tarik Sheet');
- showToast('Menarik data dari Google Sheet...');
+ if (!isSilent) showToast('Menarik data dari Google Sheet...');
 
  try {
  const res = await fetch(url);
@@ -2473,15 +2512,26 @@ function resetAllData() {
  const existingLocalLot = localIdx !== -1 ? state.lots[localIdx] : null;
  const normalizedSets = {};
  const remoteSets = remoteL.sets || {};
- Object.keys(remoteSets).forEach(function(k) {
- const rs = remoteSets[k] || {};
- const prevLocalSet = (existingLocalLot && existingLocalLot.sets && existingLocalLot.sets[k]) ? existingLocalLot.sets[k] : {};
- const isRemoteLocked = !!(rs.locked === true || String(rs.locked || '').trim() === '1' || String(rs.update || '').trim() === '1');
+ const allKeys = new Set(
+ Object.keys(remoteSets).concat(
+ (existingLocalLot && existingLocalLot.sets) ? Object.keys(existingLocalLot.sets) : []
+ )
+ );
+ allKeys.forEach(function(k) {
+ const rs = remoteSets[k] || null;
+ const prevLocalSet = (existingLocalLot && existingLocalLot.sets && existingLocalLot.sets[k]) ? existingLocalLot.sets[k] : null;
+ const isRemoteLocked = !!(rs && (rs.locked === true || String(rs.locked || '').trim() === '1' || String(rs.update || '').trim() === '1'));
+ const hasRemotePicked = !!(rs && (rs.picked || isRemoteLocked));
+ const hasLocalPicked = !!(prevLocalSet && prevLocalSet.picked);
+ const mergedPicked = hasRemotePicked || hasLocalPicked;
+ const mergedA7 = (rs && Array.isArray(rs.a7) && rs.a7.length)
+ ? rs.a7
+ : ((prevLocalSet && Array.isArray(prevLocalSet.a7)) ? prevLocalSet.a7 : []);
  normalizedSets[k] = {
- picked: !!(rs.picked || isRemoteLocked),
- date: rs.date || prevLocalSet.date || getTodayISO(),
- a7: Array.isArray(rs.a7) ? rs.a7 : (prevLocalSet.a7 || []),
- locked: isRemoteLocked || !!prevLocalSet.locked
+ picked: mergedPicked,
+ date: (rs && rs.date) ? rs.date : ((prevLocalSet && prevLocalSet.date) ? prevLocalSet.date : (mergedPicked ? getTodayISO() : '')),
+ a7: mergedA7,
+ locked: isRemoteLocked || !!(prevLocalSet && prevLocalSet.locked)
  };
  });
  const mergedLot = {
@@ -2506,7 +2556,7 @@ function resetAllData() {
  if (currentTab === 'excel') renderExcelPreview();
  if (currentTab === 'master') renderMasterAndLots();
  applySyncIndicators('synced', 'Tarik Sheet');
- showToast('✓ Diselaraskan dari Google Sheet');
+ if (!isSilent) showToast('✓ Diselaraskan dari Google Sheet');
  } catch (err) {
  console.error(err);
  applySyncIndicators('error', 'Tarik Sheet');
@@ -2549,6 +2599,7 @@ function resetAllData() {
  mode: 'no-cors',
  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
  body: JSON.stringify({
+ allMasters: state.masters,
  lotsMeta: lotsMeta,
  targetLotNos: [lot.lotNo],
  logRows: logRows
@@ -2608,6 +2659,7 @@ function resetAllData() {
  mode: 'no-cors',
  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
  body: JSON.stringify({
+ allMasters: state.masters,
  lotsMeta: lotsMeta,
  targetLotNos: targetLotNos,
  logRows: logRows
@@ -2729,6 +2781,9 @@ function resetAllData() {
  applyTheme();
  updateSheetStatusLabel();
  renderGrid();
+ if (state.sheetUrl) {
+ setTimeout(function() { pullFromGoogleSheet({ silent: true }); }, 350);
+ }
  </script>
 </body>
 </html>

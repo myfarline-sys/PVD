@@ -3,7 +3,7 @@
 <head>
  <meta charset="UTF-8" />
  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
- <title>PVD Stock Picker V3.1</title>
+ <title>PVD Stock Picker V3.2</title>
  <style>
  :root {
  --bg: #f1f5f9;
@@ -928,7 +928,7 @@
  <div class="header-inner">
  <div class="header-top-row">
  <div class="brand">
- <div class="logo-badge">V3.1</div>
+ <div class="logo-badge">V3.2</div>
  <h1>PVD Stock Picker</h1>
  </div>
  <div class="header-actions">
@@ -1304,7 +1304,7 @@
  </div>
 
  <script>
- const STORAGE_KEY = 'pvd_stock_picker_v3_1';
+ const STORAGE_KEY = 'pvd_stock_picker_v3_2';
  const DEFAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwEd-7Hf7W7uDcB2hv5kr4lvhBGkbVcYzmHChbA3uUaIusVdfecxe0t5nFxozP3hwK_UQ/exec';
 
  const DEFAULT_MASTERS = [
@@ -1373,7 +1373,7 @@
 
  function loadState() {
  try {
- const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('pvd_stock_picker_v3_0') || localStorage.getItem('pvd_stock_picker_v2_9') || localStorage.getItem('pvd_stock_picker_v2_8') || localStorage.getItem('pvd_stock_picker_v2_7') || localStorage.getItem('pvd_stock_picker_v2_6') || localStorage.getItem('pvd_stock_picker_v2_5') || localStorage.getItem('pvd_stock_picker_v2_4') || localStorage.getItem('pvd_stock_picker_v2_3') || localStorage.getItem('pvd_stock_picker_v2_2') || localStorage.getItem('pvd_stock_picker_v2_1') || localStorage.getItem('pvd_stock_picker_v2_0') || localStorage.getItem('pvd_stock_picker_v1_9') || localStorage.getItem('pvd_stock_picker_v1_8') || localStorage.getItem('pvd_stock_picker_v1_7') || localStorage.getItem('pvd_stock_picker_v1_6') || localStorage.getItem('pvd_stock_picker_v1_5') || localStorage.getItem('pvd_stock_picker_v1_4') || localStorage.getItem('pvd_stock_picker_v1_3') || localStorage.getItem('pvd_stock_picker_v1_2');
+ const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('pvd_stock_picker_v3_1') || localStorage.getItem('pvd_stock_picker_v3_0') || localStorage.getItem('pvd_stock_picker_v2_9') || localStorage.getItem('pvd_stock_picker_v2_8') || localStorage.getItem('pvd_stock_picker_v2_7') || localStorage.getItem('pvd_stock_picker_v2_6') || localStorage.getItem('pvd_stock_picker_v2_5') || localStorage.getItem('pvd_stock_picker_v2_4') || localStorage.getItem('pvd_stock_picker_v2_3') || localStorage.getItem('pvd_stock_picker_v2_2') || localStorage.getItem('pvd_stock_picker_v2_1') || localStorage.getItem('pvd_stock_picker_v2_0') || localStorage.getItem('pvd_stock_picker_v1_9') || localStorage.getItem('pvd_stock_picker_v1_8') || localStorage.getItem('pvd_stock_picker_v1_7') || localStorage.getItem('pvd_stock_picker_v1_6') || localStorage.getItem('pvd_stock_picker_v1_5') || localStorage.getItem('pvd_stock_picker_v1_4') || localStorage.getItem('pvd_stock_picker_v1_3') || localStorage.getItem('pvd_stock_picker_v1_2');
  if (!raw) return createInitialState();
  const parsed = JSON.parse(raw);
  if (!parsed || !Array.isArray(parsed.masters) || !parsed.masters.length) {
@@ -1423,7 +1423,13 @@
  } catch (e) {}
  }
 
- function getActiveLot() {
+ function getSortedLotsAscending() {
+ return state.lots.slice().sort(function(a, b) {
+ return String(a.lotNo || '').localeCompare(String(b.lotNo || ''), undefined, { numeric: true, sensitivity: 'base' });
+ });
+ }
+
+  function getActiveLot() {
  return state.lots.find(function(l) { return l.id === state.activeLotId; }) || state.lots[0];
  }
 
@@ -1616,10 +1622,11 @@ function showToast(msg, actionLabel, actionCallback) {
  document.getElementById('bottomSummaryText').textContent = stats.pickedCount + ' / 40 Set';
  document.getElementById('thumbLotLabel').textContent = lot.lotNo + ' (' + stats.pickedCount + '/40)';
 
- const idx = state.lots.findIndex(function(l) { return l.id === lot.id; });
- const nextLot = state.lots[(idx + 1) % state.lots.length];
+ const sortedLots = getSortedLotsAscending();
+ const idx = sortedLots.findIndex(function(l) { return l.id === lot.id; });
+ const nextLot = sortedLots[(idx + 1) % sortedLots.length];
  const nextBtnText = document.getElementById('nextLotBigBtnText');
- if (state.lots.length > 1 && nextLot) {
+ if (sortedLots.length > 1 && nextLot) {
  nextBtnText.textContent = 'Ke Lot Seterusnya (' + nextLot.lotNo + ') →';
  } else {
  nextBtnText.textContent = '+ Tambah Lot Seterusnya';
@@ -1865,13 +1872,14 @@ function toggleSetPicked(setIdx) {
 
  /* ==================== LOT SWITCHING & MODALS ==================== */
  function switchRelativeLot(step, scrollTopAfter) {
- if (state.lots.length <= 1) {
+ const sortedLots = getSortedLotsAscending();
+ if (sortedLots.length <= 1) {
  openNewLotModal();
  return;
  }
- const idx = state.lots.findIndex(function(l) { return l.id === state.activeLotId; });
- const nextIdx = (idx + step + state.lots.length) % state.lots.length;
- state.activeLotId = state.lots[nextIdx].id;
+ const idx = sortedLots.findIndex(function(l) { return l.id === state.activeLotId; });
+ const nextIdx = (idx + step + sortedLots.length) % sortedLots.length;
+ state.activeLotId = sortedLots[nextIdx].id;
  saveState();
  renderGrid();
  if (scrollTopAfter) scrollToTopSmooth();
@@ -1885,7 +1893,7 @@ function toggleSetPicked(setIdx) {
  function openLotSheet() {
  const list = document.getElementById('lotSheetList');
  list.innerHTML = '';
- state.lots.forEach(function(lot) {
+ getSortedLotsAscending().forEach(function(lot) {
  const master = getMasterById(lot.masterId);
  const stats = getLotStats(lot);
  const isActive = lot.id === state.activeLotId;
@@ -2012,7 +2020,7 @@ function toggleSetPicked(setIdx) {
  const lotsContainer = document.getElementById('lotsListContainer');
  lotsContainer.innerHTML = '';
 
- state.lots.forEach(function(lot) {
+ getSortedLotsAscending().forEach(function(lot) {
  const master = getMasterById(lot.masterId);
  const stats = getLotStats(lot);
  const isActive = lot.id === state.activeLotId;
@@ -2278,7 +2286,7 @@ function resetAllData() {
  const lotSelect = document.getElementById('excelLotFilter');
  const prevLot = lotSelect.value;
  lotSelect.innerHTML = '<option value="all">Semua Lot</option>';
- state.lots.forEach(function(l) {
+ getSortedLotsAscending().forEach(function(l) {
  const opt = document.createElement('option');
  opt.value = l.lotNo;
  opt.textContent = l.lotNo;

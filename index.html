@@ -3,7 +3,7 @@
 <head>
  <meta charset="UTF-8" />
  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
- <title>PVD Stock Picker V3.11</title>
+ <title>PVD Stock Picker V3.14</title>
  <style>
  :root {
  --bg: #f1f5f9;
@@ -965,7 +965,7 @@
  <div class="header-inner">
  <div class="header-top-row">
  <div class="brand">
- <div class="logo-badge">V3.11</div>
+ <div class="logo-badge">V3.14</div>
  <h1>PVD Stock Picker</h1>
  </div>
  <div class="header-actions">
@@ -1384,14 +1384,12 @@
  </div>
 
  <script>
- const STORAGE_KEY = 'pvd_stock_picker_v3_11';
+ const STORAGE_KEY = 'pvd_stock_picker_v3_14';
  const DEFAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwEd-7Hf7W7uDcB2hv5kr4lvhBGkbVcYzmHChbA3uUaIusVdfecxe0t5nFxozP3hwK_UQ/exec';
 
  const DEFAULT_MASTERS = [];
 
- const DEFAULT_LOTS_TEMPLATE = [
- { id: 'lot_1', lotNo: 'V008135', masterId: '', sets: {} }
- ];
+ const DEFAULT_LOTS_TEMPLATE = [];
 
  function getTodayISO() {
  const d = new Date();
@@ -1416,9 +1414,11 @@
  sheetUrl: DEFAULT_SHEET_URL,
  autoSyncSheet: true,
  lastSyncText: '',
- masters: JSON.parse(JSON.stringify(DEFAULT_MASTERS)),
- lots: JSON.parse(JSON.stringify(DEFAULT_LOTS_TEMPLATE)),
- activeLotId: 'lot_1'
+ masters: [],
+ lots: [],
+ activeLotId: '',
+ deletedLotNos: [],
+ deletedMasterKeys: []
  };
  }
 
@@ -1432,22 +1432,30 @@
 
  function loadState() {
  try {
- const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('pvd_stock_picker_v3_10') || localStorage.getItem('pvd_stock_picker_v3_9') || localStorage.getItem('pvd_stock_picker_v3_8') || localStorage.getItem('pvd_stock_picker_v3_7') || localStorage.getItem('pvd_stock_picker_v3_6');
+ const raw = localStorage.getItem(STORAGE_KEY);
  if (!raw) return createInitialState();
  const parsed = JSON.parse(raw);
  if (!parsed || !Array.isArray(parsed.masters)) {
  parsed.masters = [];
  }
- if (!Array.isArray(parsed.lots) || !parsed.lots.length) {
- parsed.lots = JSON.parse(JSON.stringify(DEFAULT_LOTS_TEMPLATE));
+ if (!Array.isArray(parsed.lots)) {
+ parsed.lots = [];
+ }
+ if (!Array.isArray(parsed.deletedLotNos)) {
+ parsed.deletedLotNos = [];
+ }
+ if (!Array.isArray(parsed.deletedMasterKeys)) {
+ parsed.deletedMasterKeys = [];
  }
  parsed.lots.forEach(function(pl) {
  if (parsed.masters.length && !parsed.masters.some(function(pm) { return pm.id === pl.masterId; })) {
  pl.masterId = parsed.masters[0].id;
  }
  });
- if (!parsed.lots.some(function(l) { return l.id === parsed.activeLotId; })) {
+ if (parsed.lots.length && !parsed.lots.some(function(l) { return l.id === parsed.activeLotId; })) {
  parsed.activeLotId = parsed.lots[0].id;
+ } else if (!parsed.lots.length) {
+ parsed.activeLotId = '';
  }
  parsed.sheetUrl = (parsed.sheetUrl && parsed.sheetUrl.trim()) ? parsed.sheetUrl.trim() : DEFAULT_SHEET_URL;
  parsed.autoSyncSheet = (parsed.autoSyncSheet !== undefined) ? !!parsed.autoSyncSheet : true;
@@ -1471,6 +1479,9 @@
  }
 
  function getActiveLot() {
+ if (!state.lots.length) {
+ return { id: '', lotNo: 'TIADA LOT', masterId: '', length: '', location: '', sets: {} };
+ }
  return state.lots.find(function(l) { return l.id === state.activeLotId; }) || state.lots[0];
  }
 
@@ -2090,6 +2101,9 @@ function toggleSetPicked(setIdx) {
  }
  } else {
  const newId = 'lot_' + Date.now();
+ if (Array.isArray(state.deletedLotNos)) {
+ state.deletedLotNos = state.deletedLotNos.filter(function(x) { return x !== lotNo; });
+ }
  state.lots.unshift({ id: newId, lotNo: lotNo, masterId: masterId, length: lengthVal, location: locationVal, sets: {} });
  state.activeLotId = newId;
  showToast('Lot baru ' + lotNo + ' ditambah');
@@ -2141,9 +2155,7 @@ function toggleSetPicked(setIdx) {
  ? '<span style="background:var(--primary); color:#fff; padding:2px 6px; border-radius:6px; font-size:10px; font-weight:800;">✓ LENGKAP (' + formatDateShort(stats.completedDate) + ')</span>'
  : '<span style="font-size:10px; font-weight:700; color:var(--text-muted);">DALAM PROSES</span>';
 
- const deleteBtnHtml = state.lots.length > 1
- ? '<button type="button" onclick="deleteLot(\'' + lot.id + '\')" style="background:transparent; color:var(--danger); padding:6px; font-size:13px;">🗑️</button>'
- : '';
+ const deleteBtnHtml = '<button type="button" onclick="deleteLot(\'' + lot.id + '\')" style="background:transparent; color:var(--danger); padding:6px; font-size:13px;">🗑️</button>';
 
  card.innerHTML =
  '<div class="list-item-info">' +
@@ -2211,7 +2223,7 @@ function toggleSetPicked(setIdx) {
  updBtn.type = 'button';
  updBtn.className = 'update-chip';
  updBtn.textContent = '✏️ Update';
- updBtn.onclick = function() { openMasterEditModal(m.id); };
+ updBtn.onclick = function() { if (!m.id) m.id = 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6); openMasterEditModal(m.id); };
  actionsDiv.appendChild(updBtn);
 
  {
@@ -2219,7 +2231,7 @@ function toggleSetPicked(setIdx) {
  delBtn.type = 'button';
  delBtn.style.cssText = 'background:transparent; color:var(--danger); font-size:12px; padding:4px 8px;';
  delBtn.textContent = 'Padam';
- delBtn.onclick = function() { deleteMasterItem(m.id); };
+ delBtn.onclick = function() { deleteMasterItem(m.id, m); };
  actionsDiv.appendChild(delBtn);
  }
 
@@ -2236,15 +2248,21 @@ function toggleSetPicked(setIdx) {
  }
 
  function deleteLot(lotId) {
- if (state.lots.length <= 1) return;
  const lot = state.lots.find(function(l) { return l.id === lotId; });
- if (!confirm('Padam Lot ' + (lot ? lot.lotNo : '') + '?')) return;
+ if (!lot) return;
+ if (!confirm('Padam Lot ' + lot.lotNo + '?')) return;
+ if (!Array.isArray(state.deletedLotNos)) state.deletedLotNos = [];
+ const normNo = String(lot.lotNo || '').trim().toUpperCase();
+ if (normNo && state.deletedLotNos.indexOf(normNo) === -1) {
+ state.deletedLotNos.push(normNo);
+ }
  state.lots = state.lots.filter(function(l) { return l.id !== lotId; });
- if (state.activeLotId === lotId) state.activeLotId = state.lots[0].id;
+ state.activeLotId = state.lots.length ? state.lots[0].id : '';
  saveState();
  renderMasterAndLots();
  updateExcelBadge();
- showToast('Lot dipadam');
+ if (currentTab === 'grid') renderGrid();
+ showToast('Lot ' + lot.lotNo + ' dipadam');
  }
 
  function addMasterItem(e) {
@@ -2254,8 +2272,12 @@ function toggleSetPicked(setIdx) {
  const description = document.getElementById('newMasterDesc').value.trim();
  if (!article || !itemMaster || !description) return;
 
+ const mKey = article + '|' + itemMaster;
+ if (Array.isArray(state.deletedMasterKeys)) {
+ state.deletedMasterKeys = state.deletedMasterKeys.filter(function(k) { return k !== mKey; });
+ }
  state.masters.push({
- id: 'm_' + Date.now(),
+ id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
  article: article,
  itemMaster: itemMaster,
  description: description
@@ -2269,17 +2291,28 @@ function toggleSetPicked(setIdx) {
  showToast('Item ' + article + ' ditambah & diselaraskan');
  }
 
- function deleteMasterItem(id) {
- if (!confirm('Padam Master Item ini?')) return;
- state.masters = state.masters.filter(function(m) { return m.id !== id; });
+ function deleteMasterItem(id, targetMaster) {
+ const victim = targetMaster || state.masters.find(function(m) { return m.id === id; });
+ if (!victim) return;
+ const label = (victim.article || '') + (victim.itemMaster ? (' (' + victim.itemMaster + ')') : '');
+ if (!confirm('Padam Master Item ' + label + ' ini sahaja?')) return;
+ const mKey = String(victim.article || '').trim().toUpperCase() + '|' + String(victim.itemMaster || '').trim().toUpperCase();
+ if (!Array.isArray(state.deletedMasterKeys)) state.deletedMasterKeys = [];
+ if (mKey !== '|' && state.deletedMasterKeys.indexOf(mKey) === -1) {
+ state.deletedMasterKeys.push(mKey);
+ }
+ state.masters = state.masters.filter(function(m) { return m !== victim; });
+ const fallbackId = state.masters.length ? state.masters[0].id : '';
  state.lots.forEach(function(l) {
- if (l.masterId === id) l.masterId = state.masters.length ? state.masters[0].id : '';
+ if (l.masterId === victim.id || (!victim.id && !l.masterId)) {
+ l.masterId = fallbackId;
+ }
  });
  saveState();
  syncCatalogToSheet();
  renderMasterAndLots();
  if (currentTab === 'grid') renderGrid();
- showToast('Master item dipadam');
+ showToast('Master item ' + (victim.article || '') + ' dipadam');
  }
 
  let selectedMasterArticleFilter = 'ALL';
@@ -2653,19 +2686,31 @@ function resetAllData() {
  const data = await res.json();
  if (!data || !data.ok) throw new Error('Respons tidak sah');
 
- if (Array.isArray(data.masters)) {
- state.masters = data.masters.map(function(remoteM) {
- return {
- id: remoteM.id || ('m_' + encodeURIComponent((remoteM.article || '') + '_' + (remoteM.itemMaster || ''))),
- article: String(remoteM.article || '').trim().toUpperCase(),
- itemMaster: String(remoteM.itemMaster || '').trim().toUpperCase(),
+ if (Array.isArray(data.masters) && data.masters.length > 0) {
+ const delMasterSet = new Set(Array.isArray(state.deletedMasterKeys) ? state.deletedMasterKeys : []);
+ const cleanedMasters = [];
+ data.masters.forEach(function(remoteM, idx) {
+ const art = String(remoteM.article || '').trim().toUpperCase();
+ const code = String(remoteM.itemMaster || '').trim().toUpperCase();
+ if (!art && !code) return;
+ if (isSilent && delMasterSet.has(art + '|' + code)) return;
+ cleanedMasters.push({
+ id: remoteM.id || ('m_' + idx + '_' + encodeURIComponent(art + '_' + code)),
+ article: art,
+ itemMaster: code,
  description: String(remoteM.description || '').trim()
- };
  });
+ });
+ if (cleanedMasters.length > 0 || !isSilent) {
+ state.masters = cleanedMasters;
+ }
  }
 
  if (Array.isArray(data.lots) && data.lots.length) {
+ const deletedSet = new Set(Array.isArray(state.deletedLotNos) ? state.deletedLotNos : []);
  data.lots.forEach(function(remoteL) {
+ const rLotNo = String(remoteL.lotNo || '').trim().toUpperCase();
+ if (isSilent && deletedSet.has(rLotNo)) return;
  const matchedMaster = state.masters.find(function(m) {
  return m.article === remoteL.article && (!remoteL.itemMaster || m.itemMaster === remoteL.itemMaster);
  }) || state.masters.find(function(m) {

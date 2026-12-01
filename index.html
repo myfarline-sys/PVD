@@ -3,7 +3,7 @@
 <head>
  <meta charset="UTF-8" />
  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
- <title>PVD Stock & Roll Picker V2.2</title>
+ <title>PVD Stock & Roll Picker V2.6</title>
  <style>
  :root {
  --bg: #f1f5f9;
@@ -60,29 +60,58 @@
  z-index: 30;
  background: var(--surface);
  border-bottom: 1px solid var(--border);
- padding: 10px 12px;
+ padding: 9px 12px;
+ box-shadow: 0 1px 4px rgba(0,0,0,0.04);
  }
  .header-inner {
  max-width: 520px;
  margin: 0 auto;
  display: flex;
+ flex-direction: column;
+ gap: 7px;
+ }
+ .header-top-row {
+ display: flex;
  align-items: center;
  justify-content: space-between;
  gap: 8px;
  }
- .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+ .header-sub-row {
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 8px;
+ padding-top: 6px;
+ border-top: 1px dashed var(--border);
+ }
+ .brand { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
  .logo-badge {
- width: 36px; height: 34px;
- border-radius: 10px;
+ padding: 0 8px;
+ height: 30px;
+ border-radius: 9px;
  background: var(--primary);
  color: #fff;
  font-weight: 800;
  font-size: 11px;
  display: flex; align-items: center; justify-content: center;
  flex-shrink: 0;
+ letter-spacing: 0.2px;
  }
- .brand h1 { margin: 0; font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
- .brand p { margin: 1px 0 0; font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+ .brand h1 {
+ margin: 0;
+ font-size: 15px;
+ font-weight: 800;
+ line-height: 1.2;
+ white-space: nowrap;
+ overflow: hidden;
+ text-overflow: ellipsis;
+ }
+ .header-sub-spec {
+ font-size: 11px;
+ font-weight: 600;
+ color: var(--text-muted);
+ white-space: nowrap;
+ }
  .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
  /* BUTTONS & INPUTS */
@@ -214,6 +243,23 @@
  .stat-box.amber .stat-label { color: var(--amber-text); }
  .stat-val { font-size: 16px; font-weight: 800; margin-top: 2px; }
  .stat-val small { font-size: 10px; color: var(--text-muted); font-weight: 600; }
+
+ .lot-progress-wrap {
+ margin-top: 10px;
+ background: var(--surface-alt);
+ border-radius: 99px;
+ height: 7px;
+ overflow: hidden;
+ border: 1px solid var(--border);
+ }
+ .lot-progress-fill {
+ height: 100%;
+ width: 0%;
+ background: var(--primary);
+ border-radius: 99px;
+ transition: width 0.25s ease;
+ }
+
 
  /* SEARCH ROW */
  .search-row { display: flex; gap: 8px; margin-bottom: 8px; }
@@ -741,6 +787,98 @@
  }
  }
 
+ 
+/* SHEET SYNC INDICATOR BADGE */
+ .sync-pill {
+ display: inline-flex;
+ align-items: center;
+ gap: 5px;
+ padding: 4px 9px;
+ border-radius: 99px;
+ font-size: 10.5px;
+ font-weight: 800;
+ border: 1px solid var(--border);
+ background: var(--surface-alt);
+ color: var(--text-muted);
+ white-space: nowrap;
+ flex-shrink: 0;
+ }
+ .sync-pill.synced {
+ background: var(--primary-soft);
+ border-color: var(--primary-border);
+ color: var(--primary);
+ }
+ .sync-pill.syncing {
+ background: var(--amber-soft);
+ border-color: rgba(245, 158, 11, 0.45);
+ color: var(--amber-text);
+ }
+ .sync-pill.error {
+ background: rgba(225, 29, 72, 0.1);
+ border-color: rgba(225, 29, 72, 0.35);
+ color: var(--danger);
+ }
+ .sync-dot {
+ width: 7px;
+ height: 7px;
+ border-radius: 50%;
+ background: currentColor;
+ flex-shrink: 0;
+ }
+ .sync-pill.syncing .sync-dot {
+ animation: syncPulse 0.9s infinite ease-in-out;
+ }
+ @keyframes syncPulse {
+ 0%, 100% { opacity: 0.35; transform: scale(0.85); }
+ 50% { opacity: 1; transform: scale(1.15); }
+ }
+ .sync-banner {
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 8px;
+ padding: 8px 11px;
+ border-radius: 12px;
+ font-size: 11px;
+ font-weight: 700;
+ margin-top: 10px;
+ border: 1px solid var(--border);
+ background: var(--surface-alt);
+ color: var(--text-muted);
+ }
+ .sync-banner.synced {
+ background: var(--primary-soft);
+ border-color: var(--primary-border);
+ color: var(--primary);
+ }
+ .sync-banner.syncing {
+ background: var(--amber-soft);
+ border-color: rgba(245, 158, 11, 0.45);
+ color: var(--amber-text);
+ }
+ .sync-banner.error {
+ background: rgba(225, 29, 72, 0.08);
+ border-color: rgba(225, 29, 72, 0.35);
+ color: var(--danger);
+ }
+ .sync-banner-btn {
+ background: var(--primary);
+ color: #ffffff;
+ border-radius: 8px;
+ padding: 5px 10px;
+ font-size: 11px;
+ font-weight: 800;
+ white-space: nowrap;
+ flex-shrink: 0;
+ display: inline-flex;
+ align-items: center;
+ gap: 4px;
+ box-shadow: 0 1px 2px rgba(0,0,0,0.12);
+ }
+ .sync-banner.error .sync-banner-btn {
+ background: var(--danger);
+ }
+
  </style>
 </head>
 <body>
@@ -748,17 +886,23 @@
  <!-- TOP HEADER -->
  <header>
  <div class="header-inner">
+ <div class="header-top-row">
  <div class="brand">
- <div class="logo-badge">V2.2</div>
- <div style="min-width:0;">
- <h1>PVD Stock & Roll Picker</h1>
- <p id="sheetStatusText">880 Roll • 40 Set × 22 • Sheet Sync</p>
- </div>
+ <div class="logo-badge">V2.6</div>
+ <h1>PVD Stock &amp; Roll Picker</h1>
  </div>
  <div class="header-actions">
- <button type="button" id="btnSyncPull" class="btn-sm-primary" onclick="pullFromGoogleSheet()" title="Tarik data dari Google Sheet">🔄</button>
+ <button type="button" id="btnSyncPull" class="btn-sm-primary" onclick="pullFromGoogleSheet()" title="Tarik data dari Google Sheet">🔄 Tarik</button>
  <button type="button" class="btn-sm-primary" onclick="openNewLotModal()">+ Lot</button>
  <button type="button" class="btn-icon" onclick="toggleDarkMode()" aria-label="Tukar Tema">🌓</button>
+ </div>
+ </div>
+ <div class="header-sub-row">
+ <button type="button" id="headerSyncBadge" class="sync-pill" onclick="switchTab('master')" title="Status Sync Google Sheet">
+ <span class="sync-dot"></span>
+ <span id="headerSyncBadgeText">Sheet Sedia</span>
+ </button>
+ <span id="sheetStatusText" class="header-sub-spec">880 Roll • 40 Set × 22 • Auto-Sync</span>
  </div>
  </div>
  </header>
@@ -802,6 +946,18 @@
  <div class="stat-label">Roll A7</div>
  <div class="stat-val" style="color:var(--amber-text);"><span id="statA7">0</span> <small>Termasuk</small></div>
  </div>
+ </div>
+ <div class="lot-progress-wrap" title="Kemajuan Lot semasa">
+ <div id="lotProgressFill" class="lot-progress-fill"></div>
+ </div>
+ <div id="gridSyncBanner" class="sync-banner">
+ <div onclick="switchTab('master')" style="cursor:pointer; flex:1; min-width:0;">
+ <div id="gridSyncBannerText" style="line-height:1.3;">☁️ Google Sheet: Belum disambungkan (Mod Offline)</div>
+ <div id="gridSyncTimeText" class="mono" style="font-size:10px; opacity:0.8; margin-top:2px;">Lokal</div>
+ </div>
+ <button type="button" id="btnGridBannerSync" class="sync-banner-btn" onclick="event.stopPropagation(); syncActiveLotFromGridBanner()">
+ ☁️ Sync
+ </button>
  </div>
  </div>
 
@@ -1089,7 +1245,8 @@
  </div>
 
  <script>
- const STORAGE_KEY = 'pvd_stock_picker_v2_2';
+ const STORAGE_KEY = 'pvd_stock_picker_v2_6';
+ const DEFAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwEd-7Hf7W7uDcB2hv5kr4lvhBGkbVcYzmHChbA3uUaIusVdfecxe0t5nFxozP3hwK_UQ/exec';
 
  const DEFAULT_MASTERS = [
  { id: 'm1', article: 'AD530C', itemMaster: 'SAD530C 000 010 270', description: 'PVD AD530C 0.1x220M' },
@@ -1117,7 +1274,7 @@
  function createInitialState() {
  return {
  darkMode: false,
- sheetUrl: '',
+ sheetUrl: DEFAULT_SHEET_URL,
  autoSyncSheet: true,
  lastSyncText: '',
  masters: JSON.parse(JSON.stringify(DEFAULT_MASTERS)),
@@ -1148,7 +1305,7 @@
 
  function loadState() {
  try {
- const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('pvd_stock_picker_v2_1') || localStorage.getItem('pvd_stock_picker_v2_0') || localStorage.getItem('pvd_stock_picker_v1_9') || localStorage.getItem('pvd_stock_picker_v1_8') || localStorage.getItem('pvd_stock_picker_v1_7') || localStorage.getItem('pvd_stock_picker_v1_6') || localStorage.getItem('pvd_stock_picker_v1_5') || localStorage.getItem('pvd_stock_picker_v1_4') || localStorage.getItem('pvd_stock_picker_v1_3') || localStorage.getItem('pvd_stock_picker_v1_2');
+ const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('pvd_stock_picker_v2_5') || localStorage.getItem('pvd_stock_picker_v2_4') || localStorage.getItem('pvd_stock_picker_v2_3') || localStorage.getItem('pvd_stock_picker_v2_2') || localStorage.getItem('pvd_stock_picker_v2_1') || localStorage.getItem('pvd_stock_picker_v2_0') || localStorage.getItem('pvd_stock_picker_v1_9') || localStorage.getItem('pvd_stock_picker_v1_8') || localStorage.getItem('pvd_stock_picker_v1_7') || localStorage.getItem('pvd_stock_picker_v1_6') || localStorage.getItem('pvd_stock_picker_v1_5') || localStorage.getItem('pvd_stock_picker_v1_4') || localStorage.getItem('pvd_stock_picker_v1_3') || localStorage.getItem('pvd_stock_picker_v1_2');
  if (!raw) return createInitialState();
  const parsed = JSON.parse(raw);
  if (!parsed || !Array.isArray(parsed.masters) || !parsed.masters.length) {
@@ -1160,7 +1317,7 @@
  if (!parsed.lots.some(function(l) { return l.id === parsed.activeLotId; })) {
  parsed.activeLotId = parsed.lots[0].id;
  }
- parsed.sheetUrl = parsed.sheetUrl || '';
+ parsed.sheetUrl = (parsed.sheetUrl && parsed.sheetUrl.trim()) ? parsed.sheetUrl.trim() : DEFAULT_SHEET_URL;
  parsed.autoSyncSheet = (parsed.autoSyncSheet !== undefined) ? !!parsed.autoSyncSheet : true;
  parsed.lastSyncText = parsed.lastSyncText || '';
  return parsed;
@@ -1227,15 +1384,77 @@
  document.documentElement.classList.toggle('dark', !!state.darkMode);
  }
 
+ let currentSyncVisualState = 'offline';
+ let currentSyncDetail = '';
+
+ function applySyncIndicators(visualState, detailText) {
+ if (visualState) currentSyncVisualState = visualState;
+ if (typeof detailText === 'string') currentSyncDetail = detailText;
+
+ const pill = document.getElementById('headerSyncBadge');
+ const pillText = document.getElementById('headerSyncBadgeText');
+ const banner = document.getElementById('gridSyncBanner');
+ const bannerText = document.getElementById('gridSyncBannerText');
+ const timeText = document.getElementById('gridSyncTimeText');
+
+ const hasUrl = !!(state.sheetUrl && state.sheetUrl.trim());
+ const effectiveState = !hasUrl ? 'offline' : (currentSyncVisualState || (state.lastSyncText ? 'synced' : 'ready'));
+
+ if (pill) {
+ pill.classList.remove('synced', 'syncing', 'error');
+ if (effectiveState === 'synced') pill.classList.add('synced');
+ if (effectiveState === 'syncing') pill.classList.add('syncing');
+ if (effectiveState === 'error') pill.classList.add('error');
+ }
+
+ if (pillText) {
+ if (!hasUrl) {
+ pillText.textContent = 'Offline';
+ } else if (effectiveState === 'syncing') {
+ pillText.textContent = 'Syncing...';
+ } else if (effectiveState === 'error') {
+ pillText.textContent = 'Sync Gagal';
+ } else if (effectiveState === 'synced') {
+ pillText.textContent = state.lastSyncText ? ('Sheet Sync ✓ • ' + state.lastSyncText) : 'Sheet Sync ✓';
+ } else {
+ pillText.textContent = 'Sheet Sedia';
+ }
+ }
+
+ if (banner) {
+ banner.classList.remove('synced', 'syncing', 'error');
+ if (effectiveState === 'synced') banner.classList.add('synced');
+ if (effectiveState === 'syncing') banner.classList.add('syncing');
+ if (effectiveState === 'error') banner.classList.add('error');
+ }
+
+ if (bannerText) {
+ if (!hasUrl) {
+ bannerText.textContent = '☁️ Google Sheet: Mod Offline (Tetapkan URL di Master & Lot)';
+ } else if (effectiveState === 'syncing') {
+ bannerText.textContent = '☁️ Google Sheet: Sedang menyelaraskan data...';
+ } else if (effectiveState === 'error') {
+ bannerText.textContent = '☁️ Google Sheet: Gagal sync — semak URL / akses Web App';
+ } else if (effectiveState === 'synced') {
+ bannerText.textContent = '☁️ Google Sheet: Sync dengan data Sheet' + (currentSyncDetail ? ' (' + currentSyncDetail + ')' : '');
+ } else {
+ bannerText.textContent = '☁️ Google Sheet: Disambungkan (' + (state.autoSyncSheet ? 'Auto-Sync Aktif' : 'Mod Manual') + ')';
+ }
+ }
+
+ if (timeText) {
+ timeText.textContent = state.lastSyncText ? ('Sync ' + state.lastSyncText) : (hasUrl ? 'Sedia' : 'Lokal');
+ }
+ }
+
  function updateSheetStatusLabel() {
  const el = document.getElementById('sheetStatusText');
  const modeTag = (state.sheetUrl && state.autoSyncSheet) ? 'Auto-Sync' : (state.sheetUrl ? 'Manual' : 'Offline');
- if (state.lastSyncText) {
- el.textContent = '880 Roll • ' + modeTag + ' (' + state.lastSyncText + ')';
- } else {
- el.textContent = state.sheetUrl ? '880 Roll • ' + modeTag + ' Sedia' : '880 Roll • 40 Set × 22 • Offline';
+ if (el) {
+ el.textContent = '880 Roll • 40 Set × 22 • ' + modeTag;
  }
-}
+ applySyncIndicators(state.sheetUrl ? (state.lastSyncText ? 'synced' : 'ready') : 'offline', currentSyncDetail);
+ }
 
 function showToast(msg, actionLabel, actionCallback) {
  const container = document.getElementById('toastContainer');
@@ -1301,6 +1520,8 @@ function showToast(msg, actionLabel, actionCallback) {
  document.getElementById('statSets').textContent = stats.pickedCount;
  document.getElementById('statRolls').textContent = stats.totalRolls;
  document.getElementById('statA7').textContent = stats.a7Count;
+ const progEl = document.getElementById('lotProgressFill');
+ if (progEl) progEl.style.width = Math.round((stats.pickedCount / 40) * 100) + '%';
  document.getElementById('bottomSummaryText').textContent = stats.pickedCount + ' / 40 Set';
  document.getElementById('thumbLotLabel').textContent = lot.lotNo + ' (' + stats.pickedCount + '/40)';
 
@@ -1383,6 +1604,7 @@ function showToast(msg, actionLabel, actionCallback) {
  }];
  const logRows = buildExcelRows({ scope: 'active', lotFilter: 'all', dateFilter: 'all' }).rows;
 
+ applySyncIndicators('syncing', lot.lotNo);
  fetch(state.sheetUrl, {
  method: 'POST',
  mode: 'no-cors',
@@ -1395,9 +1617,11 @@ function showToast(msg, actionLabel, actionCallback) {
  }).then(function() {
  state.lastSyncText = new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' });
  saveState();
+ applySyncIndicators('synced', lot.lotNo + ' • ' + logRows.length + ' baris');
  updateSheetStatusLabel();
  }).catch(function(err) {
  console.error('Auto-sync gagal:', err);
+ applySyncIndicators('error', lot.lotNo);
  });
 }
 
@@ -1668,13 +1892,13 @@ function toggleSetPicked(setIdx) {
  }
 
  function saveWebhookUrl() {
- const url = document.getElementById('sheetWebhookInput').value.trim();
+ const url = document.getElementById('sheetWebhookInput').value.trim() || DEFAULT_SHEET_URL;
  state.sheetUrl = url;
  const cb = document.getElementById('autoSyncSheetCheckbox');
  if (cb) state.autoSyncSheet = !!cb.checked;
  saveState();
  updateSheetStatusLabel();
- showToast(url ? 'URL Google Sheet disimpan' : 'URL Google Sheet dikosongkan');
+ showToast('URL Google Sheet disimpan');
  }
 
  function renderMasterAndLots() {
@@ -1866,7 +2090,7 @@ function handleImportBackupFile(event) {
 
 function resetAllData() {
  if (!confirm('Padam semua rekod Lot dan kembalikan ke data lalai?')) return;
- const keptUrl = state.sheetUrl || '';
+ const keptUrl = state.sheetUrl || DEFAULT_SHEET_URL;
  state = createInitialState();
  state.sheetUrl = keptUrl;
  saveState();
@@ -2032,6 +2256,7 @@ function resetAllData() {
 
  const btn = document.getElementById('btnSyncPull');
  if (btn) btn.disabled = true;
+ applySyncIndicators('syncing', 'Tarik Sheet');
  showToast('Menarik data dari Google Sheet...');
 
  try {
@@ -2080,12 +2305,70 @@ function resetAllData() {
  if (currentTab === 'grid') renderGrid();
  if (currentTab === 'excel') renderExcelPreview();
  if (currentTab === 'master') renderMasterAndLots();
+ applySyncIndicators('synced', 'Tarik Sheet');
  showToast('✓ Diselaraskan dari Google Sheet');
  } catch (err) {
  console.error(err);
+ applySyncIndicators('error', 'Tarik Sheet');
  showToast('Gagal tarik Sheet. Semak URL / akses Web App');
  } finally {
  if (btn) btn.disabled = false;
+ }
+ }
+
+ async function syncActiveLotFromGridBanner() {
+ const url = (state.sheetUrl || '').trim();
+ if (!url) {
+ switchTab('master');
+ showToast('Tetapkan Web App URL Google Sheet dahulu');
+ return;
+ }
+
+ const lot = getActiveLot();
+ const m = getMasterById(lot.masterId);
+ const lotsMeta = [{
+ lotId: lot.id,
+ lotNo: lot.lotNo,
+ article: m.article,
+ itemMaster: m.itemMaster,
+ description: m.description
+ }];
+ const logRows = buildExcelRows({ scope: 'active', lotFilter: 'all', dateFilter: 'all' }).rows;
+
+ const btn = document.getElementById('btnGridBannerSync');
+ if (btn) {
+ btn.disabled = true;
+ btn.textContent = '⏳ Syncing...';
+ }
+ applySyncIndicators('syncing', lot.lotNo);
+ showToast('Menyelaraskan Lot ' + lot.lotNo + ' ke Google Sheet...');
+
+ try {
+ await fetch(url, {
+ method: 'POST',
+ mode: 'no-cors',
+ headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+ body: JSON.stringify({
+ lotsMeta: lotsMeta,
+ targetLotNos: [lot.lotNo],
+ logRows: logRows
+ })
+ });
+
+ state.lastSyncText = new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' });
+ saveState();
+ updateSheetStatusLabel();
+ applySyncIndicators('synced', lot.lotNo + ' • ' + logRows.length + ' baris');
+ showToast('✓ Lot ' + lot.lotNo + ' berjaya sync (' + logRows.length + ' baris)');
+ } catch (err) {
+ console.error(err);
+ applySyncIndicators('error', lot.lotNo);
+ showToast('Gagal sync ke Google Sheet');
+ } finally {
+ if (btn) {
+ btn.disabled = false;
+ btn.textContent = '☁️ Sync';
+ }
  }
  }
 
@@ -2116,6 +2399,7 @@ function resetAllData() {
 
  const btn = document.getElementById('btnPushSheet');
  if (btn) btn.disabled = true;
+ applySyncIndicators('syncing', targetLotNos.join(', '));
  showToast('Menghantar ke Google Sheet...');
 
  try {
@@ -2133,9 +2417,11 @@ function resetAllData() {
  state.lastSyncText = new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' });
  saveState();
  updateSheetStatusLabel();
+ applySyncIndicators('synced', targetLotNos.join(', ') + ' • ' + logRows.length + ' baris');
  showToast('✓ Dihantar ke Google Sheet (' + logRows.length + ' baris)');
  } catch (err) {
  console.error(err);
+ applySyncIndicators('error', targetLotNos.join(', '));
  showToast('Gagal menghantar ke Google Sheet');
  } finally {
  if (btn) btn.disabled = false;

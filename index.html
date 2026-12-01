@@ -3,7 +3,7 @@
 <head>
  <meta charset="UTF-8" />
  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
- <title>PVD Stock Picker V3.14</title>
+ <title>PVD Stock Picker V3.15</title>
  <style>
  :root {
  --bg: #f1f5f9;
@@ -965,7 +965,7 @@
  <div class="header-inner">
  <div class="header-top-row">
  <div class="brand">
- <div class="logo-badge">V3.14</div>
+ <div class="logo-badge">V3.15</div>
  <h1>PVD Stock Picker</h1>
  </div>
  <div class="header-actions">
@@ -1384,7 +1384,7 @@
  </div>
 
  <script>
- const STORAGE_KEY = 'pvd_stock_picker_v3_14';
+ const STORAGE_KEY = 'pvd_stock_picker_v3_15';
  const DEFAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwEd-7Hf7W7uDcB2hv5kr4lvhBGkbVcYzmHChbA3uUaIusVdfecxe0t5nFxozP3hwK_UQ/exec';
 
  const DEFAULT_MASTERS = [];
@@ -1430,6 +1430,29 @@
  let editingLotId = null;
  let toastTimer = null;
 
+ function dedupeMastersList(list) {
+ const seen = new Set();
+ const out = [];
+ (Array.isArray(list) ? list : []).forEach(function(m, idx) {
+ if (!m) return;
+ const art = String(m.article || '').trim().toUpperCase();
+ const code = String(m.itemMaster || '').trim().toUpperCase();
+ const desc = String(m.description || '').trim();
+ if (!art && !code) return;
+ if (art === 'TIADA MASTER') return;
+ const key = art + '|' + code;
+ if (seen.has(key)) return;
+ seen.add(key);
+ out.push({
+ id: m.id || ('m_' + idx + '_' + encodeURIComponent(key)),
+ article: art,
+ itemMaster: code,
+ description: desc
+ });
+ });
+ return out;
+ }
+
  function loadState() {
  try {
  const raw = localStorage.getItem(STORAGE_KEY);
@@ -1437,6 +1460,8 @@
  const parsed = JSON.parse(raw);
  if (!parsed || !Array.isArray(parsed.masters)) {
  parsed.masters = [];
+ } else {
+ parsed.masters = dedupeMastersList(parsed.masters);
  }
  if (!Array.isArray(parsed.lots)) {
  parsed.lots = [];
@@ -1753,35 +1778,23 @@ function showToast(msg, actionLabel, actionCallback) {
 
  function syncCatalogToSheet() {
  if (!state.sheetUrl) return;
- const lotsMeta = state.lots.map(function(l) {
- const m = getMasterById(l.masterId);
- return {
- lotId: l.id,
- lotNo: l.lotNo,
- article: m.article,
- itemMaster: m.itemMaster,
- description: m.description,
- length: l.length || '',
- location: l.location || ''
- };
- });
- applySyncIndicators('syncing', 'Master & Lot');
+ state.masters = dedupeMastersList(state.masters);
+ applySyncIndicators('syncing', 'Master Item');
  fetch(state.sheetUrl, {
  method: 'POST',
  mode: 'no-cors',
  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
  body: JSON.stringify({
- allMasters: state.masters,
- lotsMeta: lotsMeta
+ allMasters: state.masters
  })
  }).then(function() {
  state.lastSyncText = new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' });
  saveState();
- applySyncIndicators('synced', 'Master & Lot');
+ applySyncIndicators('synced', 'Master Item');
  updateSheetStatusLabel();
  }).catch(function(err) {
  console.error('Sync katalog gagal:', err);
- applySyncIndicators('error', 'Master & Lot');
+ applySyncIndicators('error', 'Master Item');
  });
  }
 
@@ -2282,6 +2295,7 @@ function toggleSetPicked(setIdx) {
  itemMaster: itemMaster,
  description: description
  });
+ state.masters = dedupeMastersList(state.masters);
  saveState();
  syncCatalogToSheet();
  document.getElementById('newMasterArticle').value = '';
@@ -2688,21 +2702,23 @@ function resetAllData() {
 
  if (Array.isArray(data.masters) && data.masters.length > 0) {
  const delMasterSet = new Set(Array.isArray(state.deletedMasterKeys) ? state.deletedMasterKeys : []);
- const cleanedMasters = [];
- data.masters.forEach(function(remoteM, idx) {
- const art = String(remoteM.article || '').trim().toUpperCase();
- const code = String(remoteM.itemMaster || '').trim().toUpperCase();
- if (!art && !code) return;
- if (isSilent && delMasterSet.has(art + '|' + code)) return;
- cleanedMasters.push({
- id: remoteM.id || ('m_' + idx + '_' + encodeURIComponent(art + '_' + code)),
- article: art,
- itemMaster: code,
- description: String(remoteM.description || '').trim()
+ const uniqueRemote = dedupeMastersList(data.masters).filter(function(rm) {
+ return !delMasterSet.has(rm.article + '|' + rm.itemMaster);
  });
+ if (uniqueRemote.length > 0) {
+ const mergedByKey = {};
+ dedupeMastersList(state.masters).forEach(function(lm) {
+ mergedByKey[lm.article + '|' + lm.itemMaster] = lm;
  });
- if (cleanedMasters.length > 0 || !isSilent) {
- state.masters = cleanedMasters;
+ uniqueRemote.forEach(function(rm) {
+ const k = rm.article + '|' + rm.itemMaster;
+ if (!mergedByKey[k]) {
+ mergedByKey[k] = rm;
+ } else if (rm.description) {
+ mergedByKey[k].description = rm.description;
+ }
+ });
+ state.masters = Object.values(mergedByKey);
  }
  }
 

@@ -3,7 +3,7 @@
 <head>
  <meta charset="UTF-8" />
  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
- <title>PVD Stock Picker V3.6</title>
+ <title>PVD Stock Picker V3.11</title>
  <style>
  :root {
  --bg: #f1f5f9;
@@ -919,6 +919,43 @@
  gap: 8px;
  }
 
+ 
+.master-chip-bar {
+ display: flex;
+ flex-wrap: wrap;
+ gap: 6px;
+ margin-bottom: 10px;
+ }
+ .master-chip {
+ background: var(--surface-alt);
+ color: var(--text-muted);
+ border: 1px solid var(--border);
+ padding: 5px 10px;
+ border-radius: 99px;
+ font-size: 11px;
+ font-weight: 800;
+ display: inline-flex;
+ align-items: center;
+ gap: 4px;
+ }
+ .master-chip.active {
+ background: var(--primary-soft);
+ color: var(--primary);
+ border-color: var(--primary-border);
+ }
+ .update-chip {
+ background: var(--amber-soft);
+ color: var(--amber-text);
+ border: 1px solid rgba(245, 158, 11, 0.45);
+ padding: 4px 9px;
+ border-radius: 99px;
+ font-size: 11px;
+ font-weight: 800;
+ display: inline-flex;
+ align-items: center;
+ gap: 3px;
+ }
+
  </style>
 </head>
 <body>
@@ -928,7 +965,7 @@
  <div class="header-inner">
  <div class="header-top-row">
  <div class="brand">
- <div class="logo-badge">V3.6</div>
+ <div class="logo-badge">V3.11</div>
  <h1>PVD Stock Picker</h1>
  </div>
  <div class="header-actions">
@@ -1162,9 +1199,13 @@
  <div id="lotsListContainer"></div>
  </div>
 
- <div class="card">
- <h2 style="margin:0 0 4px; font-size:15px;">Pangkalan Data Master Item</h2>
+ <div id="masterDataSection" class="card">
+ <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+ <h2 style="margin:0; font-size:15px;">Pangkalan Data Master Item</h2>
+ <span class="master-chip active">🗂️ Tab Master Data</span>
+ </div>
  <p style="margin:0 0 10px; font-size:12px; color:var(--text-muted);">Menentukan Lajur B (ARTICLE), C (ITEM MASTER), dan D (DESCRIPTION).</p>
+ <div class="master-chip-bar" id="masterArticleChipBar"></div>
 
  <form onsubmit="addMasterItem(event)" style="background:var(--surface-alt); padding:10px; border-radius:12px; border:1px solid var(--border); margin-bottom:12px;">
  <div class="master-form-grid">
@@ -1282,6 +1323,29 @@
  </div>
  </div>
 
+ <!-- MODAL: UPDATE MASTER ITEM -->
+ <div id="masterEditModal" class="modal-backdrop center hidden">
+ <div class="modal-box">
+ <div class="modal-head">
+ <h3>✏️ Update Master Item</h3>
+ <button type="button" class="btn-icon" onclick="closeMasterEditModal()">✕</button>
+ </div>
+ <div style="margin-bottom:10px;">
+ <label style="display:block; font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:4px;">Article</label>
+ <input id="editMasterArticle" type="text" style="width:100%; text-transform:uppercase; font-weight:800;" />
+ </div>
+ <div style="margin-bottom:10px;">
+ <label style="display:block; font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:4px;">Item Master</label>
+ <input id="editMasterCode" type="text" class="mono" style="width:100%; font-weight:700;" />
+ </div>
+ <div style="margin-bottom:14px;">
+ <label style="display:block; font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:4px;">Description</label>
+ <input id="editMasterDesc" type="text" style="width:100%;" />
+ </div>
+ <button type="button" class="btn-primary" onclick="saveMasterEditModal()">Simpan &amp; Update</button>
+ </div>
+ </div>
+
  <!-- MODAL: QUICK LOT SHEET -->
  <div id="lotSheetModal" class="modal-backdrop hidden">
  <div class="modal-box">
@@ -1320,34 +1384,13 @@
  </div>
 
  <script>
- const STORAGE_KEY = 'pvd_stock_picker_v3_6';
+ const STORAGE_KEY = 'pvd_stock_picker_v3_11';
  const DEFAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwEd-7Hf7W7uDcB2hv5kr4lvhBGkbVcYzmHChbA3uUaIusVdfecxe0t5nFxozP3hwK_UQ/exec';
 
- const DEFAULT_MASTERS = [
- { id: 'm_ad250', article: 'AD250', itemMaster: 'SAD250 000 010 220', description: 'PVD AD250 0.1mx220m' },
- { id: 'm_ad250_270', article: 'AD250', itemMaster: 'SAD250 000 010 270', description: 'PVD AD250 0.1mx270m' },
- { id: 'm_ad530_005', article: 'AD530', itemMaster: 'SAD530 005 010 270', description: 'PVD AD530 0.1mx270m' },
- { id: 'm_ad530c_000', article: 'AD530C', itemMaster: 'SAD530C 000 010 270', description: 'PVD AD530C 0.1x220M' },
- { id: 'm_ad530c_001', article: 'AD530C', itemMaster: 'SAD530C 001 010 270', description: 'PVD AD530C 0.1mx270m' },
- { id: 'm_ad530c_005', article: 'AD530C', itemMaster: 'SAD530C 005 010 270', description: 'PVD AD530C 0.1mx270m' },
- { id: 'm_ad540_001', article: 'AD540', itemMaster: 'SAD540 001 010 220', description: 'PVD AD540 0.1mx220m' },
- { id: 'm_ad550', article: 'AD550', itemMaster: 'SAD550 003 010 210', description: 'PVD AD550 0.1x210m' },
- { id: 'm_hb53', article: 'HB53', itemMaster: 'SHB53 000 010 270', description: 'PVD HB53 0.1mx270m' }
- ];
+ const DEFAULT_MASTERS = [];
 
  const DEFAULT_LOTS_TEMPLATE = [
- { id: 'lot_1', lotNo: 'V008135', masterId: 'm_ad250', sets: {} },
- { id: 'lot_2', lotNo: 'V008765', masterId: 'm_ad530c_000', sets: {} },
- { id: 'lot_3', lotNo: 'V008345', masterId: 'm_ad550', sets: {} },
- { id: 'lot_4', lotNo: 'V008127', masterId: 'm_ad250_270', sets: {} },
- { id: 'lot_5', lotNo: 'V008111', masterId: 'm_ad550', sets: {} },
- { id: 'lot_1796107864967', lotNo: 'V008131', masterId: 'm_ad530c_001', sets: {} },
- { id: 'lot_1796108069646', lotNo: 'V008132', masterId: 'm_ad530c_001', sets: {} },
- { id: 'lot_1796108103849', lotNo: 'V008133', masterId: 'm_ad530c_001', sets: {} },
- { id: 'lot_1796094635098', lotNo: 'V008137', masterId: 'm_ad550', sets: {} },
- { id: 'lot_1796094670555', lotNo: 'V008138', masterId: 'm_ad550', sets: {} },
- { id: 'lot_1796108419928', lotNo: 'V008139', masterId: 'm_ad540_001', sets: {} },
- { id: 'lot_1796108435045', lotNo: 'V008140', masterId: 'm_ad540_001', sets: {} }
+ { id: 'lot_1', lotNo: 'V008135', masterId: '', sets: {} }
  ];
 
  function getTodayISO() {
@@ -1389,35 +1432,17 @@
 
  function loadState() {
  try {
- const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('pvd_stock_picker_v3_5') || localStorage.getItem('pvd_stock_picker_v3_4') || localStorage.getItem('pvd_stock_picker_v3_3') || localStorage.getItem('pvd_stock_picker_v3_2') || localStorage.getItem('pvd_stock_picker_v3_1') || localStorage.getItem('pvd_stock_picker_v3_0') || localStorage.getItem('pvd_stock_picker_v2_9') || localStorage.getItem('pvd_stock_picker_v2_8') || localStorage.getItem('pvd_stock_picker_v2_7') || localStorage.getItem('pvd_stock_picker_v2_6') || localStorage.getItem('pvd_stock_picker_v2_5') || localStorage.getItem('pvd_stock_picker_v2_4') || localStorage.getItem('pvd_stock_picker_v2_3') || localStorage.getItem('pvd_stock_picker_v2_2') || localStorage.getItem('pvd_stock_picker_v2_1') || localStorage.getItem('pvd_stock_picker_v2_0') || localStorage.getItem('pvd_stock_picker_v1_9') || localStorage.getItem('pvd_stock_picker_v1_8') || localStorage.getItem('pvd_stock_picker_v1_7') || localStorage.getItem('pvd_stock_picker_v1_6') || localStorage.getItem('pvd_stock_picker_v1_5') || localStorage.getItem('pvd_stock_picker_v1_4') || localStorage.getItem('pvd_stock_picker_v1_3') || localStorage.getItem('pvd_stock_picker_v1_2');
+ const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('pvd_stock_picker_v3_10') || localStorage.getItem('pvd_stock_picker_v3_9') || localStorage.getItem('pvd_stock_picker_v3_8') || localStorage.getItem('pvd_stock_picker_v3_7') || localStorage.getItem('pvd_stock_picker_v3_6');
  if (!raw) return createInitialState();
  const parsed = JSON.parse(raw);
- if (!parsed || !Array.isArray(parsed.masters) || !parsed.masters.length) {
- parsed.masters = JSON.parse(JSON.stringify(DEFAULT_MASTERS));
- } else {
- DEFAULT_MASTERS.forEach(function(dm) {
- const exists = parsed.masters.some(function(pm) {
- return String(pm.article || '').trim().toUpperCase() === dm.article &&
- String(pm.itemMaster || '').trim().toUpperCase() === dm.itemMaster.toUpperCase();
- });
- if (!exists) {
- parsed.masters.push(JSON.parse(JSON.stringify(dm)));
- }
- });
+ if (!parsed || !Array.isArray(parsed.masters)) {
+ parsed.masters = [];
  }
  if (!Array.isArray(parsed.lots) || !parsed.lots.length) {
- return createInitialState();
+ parsed.lots = JSON.parse(JSON.stringify(DEFAULT_LOTS_TEMPLATE));
  }
- DEFAULT_LOTS_TEMPLATE.forEach(function(dl) {
- const exists = parsed.lots.some(function(pl) {
- return String(pl.lotNo || '').trim().toUpperCase() === dl.lotNo;
- });
- if (!exists) {
- parsed.lots.push(JSON.parse(JSON.stringify(dl)));
- }
- });
  parsed.lots.forEach(function(pl) {
- if (!parsed.masters.some(function(pm) { return pm.id === pl.masterId; })) {
+ if (parsed.masters.length && !parsed.masters.some(function(pm) { return pm.id === pl.masterId; })) {
  pl.masterId = parsed.masters[0].id;
  }
  });
@@ -1450,7 +1475,7 @@
  }
 
  function getMasterById(id) {
- return state.masters.find(function(m) { return m.id === id; }) || state.masters[0];
+ return state.masters.find(function(m) { return m.id === id; }) || state.masters[0] || { id: '', article: 'TIADA MASTER', itemMaster: '-', description: 'Sila tambah item di Tab Master Data' };
  }
 
  function getSetRange(setIndex) {
@@ -1948,8 +1973,14 @@ function toggleSetPicked(setIdx) {
  }
 
  function openLotSheet() {
+ renderLotSheetList();
+ document.getElementById('lotSheetModal').classList.remove('hidden');
+ }
+
+ function renderLotSheetList() {
  const list = document.getElementById('lotSheetList');
  list.innerHTML = '';
+
  getSortedLotsAscending().forEach(function(lot) {
  const master = getMasterById(lot.masterId);
  const stats = getLotStats(lot);
@@ -1958,19 +1989,25 @@ function toggleSetPicked(setIdx) {
  const btn = document.createElement('button');
  btn.type = 'button';
  btn.className = 'list-item' + (isActive ? ' active-lot' : '');
- btn.style.width = '100%';
- btn.style.textAlign = 'left';
+ btn.style.cssText = 'width:100%; text-align:left; display:flex; flex-direction:row; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px;';
+
+ const locTag = lot.location
+ ? '<span style="background:var(--surface); border:1px solid var(--border); padding:2px 7px; border-radius:6px; font-size:11px; font-weight:800;">' + lot.location + '</span>'
+ : '';
 
  btn.innerHTML =
- '<div class="list-item-info">' +
+ '<div style="flex:1; min-width:0;">' +
  '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
- '<span class="mono" style="font-size:14px; font-weight:800;">' + lot.lotNo + '</span>' +
- '<span style="background:var(--surface); border:1px solid var(--border); padding:2px 6px; border-radius:6px; font-size:11px; font-weight:800;">' + master.article + '</span>' +
+ '<span style="background:var(--primary); color:#fff; padding:2px 8px; border-radius:6px; font-size:11px; font-weight:800;">' + master.article + '</span>' +
+ locTag +
  (stats.isComplete ? '<span style="color:var(--primary); font-size:10px; font-weight:800;">✓ LENGKAP</span>' : '') +
  '</div>' +
- '<div style="font-size:11px; color:var(--text-muted); margin-top:3px;">' + stats.pickedCount + '/40 Set (' + stats.totalRolls + ' roll) • A7: ' + stats.a7Count + '</div>' +
+ '<div style="font-size:11.5px; color:var(--text-muted); margin-top:5px;">' + stats.pickedCount + '/40 Set (' + stats.totalRolls + ' roll) • A7: ' + stats.a7Count + '</div>' +
+ '<div style="font-size:11.5px; font-weight:800; margin-top:3px; color:' + (isActive ? 'var(--primary)' : 'var(--text-muted)') + ';">' + (isActive ? '● AKTIF' : 'Pilih →') + '</div>' +
  '</div>' +
- '<span style="font-size:12px; font-weight:800; flex-shrink:0; color:' + (isActive ? 'var(--primary)' : 'var(--text-muted)') + ';">' + (isActive ? 'AKTIF' : 'Pilih →') + '</span>';
+ '<div style="flex-shrink:0; display:flex; align-items:center; justify-content:flex-end; padding-left:6px;">' +
+ '<span class="mono" style="font-size:24px; font-weight:900; color:#e11d48; letter-spacing:-0.4px; line-height:1;">' + lot.lotNo + '</span>' +
+ '</div>';
 
  btn.onclick = function() {
  state.activeLotId = lot.id;
@@ -1980,7 +2017,6 @@ function toggleSetPicked(setIdx) {
  };
  list.appendChild(btn);
  });
- document.getElementById('lotSheetModal').classList.remove('hidden');
  }
 
  function closeLotSheet() {
@@ -1990,6 +2026,13 @@ function toggleSetPicked(setIdx) {
  function populateLotMasterSelect(selectedId) {
  const sel = document.getElementById('lotModalMasterSelect');
  sel.innerHTML = '';
+ if (!state.masters.length) {
+ const opt = document.createElement('option');
+ opt.value = '';
+ opt.textContent = '-- Tiada Master Item (Tambah di Tab Master Data) --';
+ sel.appendChild(opt);
+ return;
+ }
  state.masters.forEach(function(m) {
  const opt = document.createElement('option');
  opt.value = m.id;
@@ -2002,7 +2045,7 @@ function toggleSetPicked(setIdx) {
  function openNewLotModal() {
  editingLotId = null;
  document.getElementById('lotModalTitle').textContent = 'Tambah Lot Baru';
- populateLotMasterSelect(state.masters[0].id);
+ populateLotMasterSelect(state.masters.length ? state.masters[0].id : '');
  document.getElementById('lotModalNumberInput').value = '';
  document.getElementById('lotModalLengthInput').value = '';
  document.getElementById('lotModalLocationInput').value = '';
@@ -2122,23 +2165,66 @@ function toggleSetPicked(setIdx) {
  lotsContainer.appendChild(card);
  });
 
+ const chipBar = document.getElementById('masterArticleChipBar');
+ if (chipBar) {
+ const articles = ['ALL'].concat(Array.from(new Set(state.masters.map(function(m) { return String(m.article || '').trim().toUpperCase(); }).filter(Boolean))));
+ chipBar.innerHTML = '';
+ articles.forEach(function(art) {
+ const cBtn = document.createElement('button');
+ cBtn.type = 'button';
+ cBtn.className = 'master-chip' + (selectedMasterArticleFilter === art ? ' active' : '');
+ cBtn.textContent = art === 'ALL' ? ('Semua (' + state.masters.length + ')') : art;
+ cBtn.onclick = function() {
+ selectedMasterArticleFilter = art;
+ renderMasterAndLots();
+ };
+ chipBar.appendChild(cBtn);
+ });
+ }
+
  const mastersList = document.getElementById('masterItemsList');
  mastersList.innerHTML = '';
- state.masters.forEach(function(m) {
+ const filteredMasters = state.masters.filter(function(m) {
+ if (selectedMasterArticleFilter === 'ALL') return true;
+ return String(m.article || '').trim().toUpperCase() === selectedMasterArticleFilter;
+ });
+ if (!filteredMasters.length) {
+ mastersList.innerHTML = '<div style="text-align:center; padding:16px; font-size:12px; color:var(--text-muted); border:1px dashed var(--border); border-radius:12px;">Tiada rekod Master Item. Tambah di atas atau tekan 🔄 Tarik dari Google Sheet.</div>';
+ }
+ filteredMasters.forEach(function(m) {
  const row = document.createElement('div');
  row.className = 'list-item';
- const delMaster = state.masters.length > 1
- ? '<div class="list-item-actions"><button type="button" onclick="deleteMasterItem(\'' + m.id + '\')" style="background:transparent; color:var(--danger); font-size:12px; padding:4px 8px;">Padam</button></div>'
- : '';
- row.innerHTML =
- '<div class="list-item-info">' +
+
+ const infoDiv = document.createElement('div');
+ infoDiv.className = 'list-item-info';
+ infoDiv.innerHTML =
  '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
  '<span style="background:var(--primary); color:#fff; padding:2px 6px; border-radius:6px; font-size:10px; font-weight:800;">' + m.article + '</span>' +
  '<span class="mono" style="font-size:12px; font-weight:700; word-break:break-all;">' + m.itemMaster + '</span>' +
  '</div>' +
- '<div style="font-size:11px; color:var(--text-muted); margin-top:2px;">' + m.description + '</div>' +
- '</div>' +
- delMaster;
+ '<div style="font-size:11px; color:var(--text-muted); margin-top:2px;">' + m.description + '</div>';
+
+ const actionsDiv = document.createElement('div');
+ actionsDiv.className = 'list-item-actions';
+
+ const updBtn = document.createElement('button');
+ updBtn.type = 'button';
+ updBtn.className = 'update-chip';
+ updBtn.textContent = '✏️ Update';
+ updBtn.onclick = function() { openMasterEditModal(m.id); };
+ actionsDiv.appendChild(updBtn);
+
+ {
+ const delBtn = document.createElement('button');
+ delBtn.type = 'button';
+ delBtn.style.cssText = 'background:transparent; color:var(--danger); font-size:12px; padding:4px 8px;';
+ delBtn.textContent = 'Padam';
+ delBtn.onclick = function() { deleteMasterItem(m.id); };
+ actionsDiv.appendChild(delBtn);
+ }
+
+ row.appendChild(infoDiv);
+ row.appendChild(actionsDiv);
  mastersList.appendChild(row);
  });
  }
@@ -2184,16 +2270,57 @@ function toggleSetPicked(setIdx) {
  }
 
  function deleteMasterItem(id) {
- if (state.masters.length <= 1) return;
  if (!confirm('Padam Master Item ini?')) return;
  state.masters = state.masters.filter(function(m) { return m.id !== id; });
  state.lots.forEach(function(l) {
- if (l.masterId === id) l.masterId = state.masters[0].id;
+ if (l.masterId === id) l.masterId = state.masters.length ? state.masters[0].id : '';
  });
  saveState();
  syncCatalogToSheet();
  renderMasterAndLots();
+ if (currentTab === 'grid') renderGrid();
  showToast('Master item dipadam');
+ }
+
+ let selectedMasterArticleFilter = 'ALL';
+ let editingMasterId = null;
+
+ function openMasterEditModal(masterId) {
+ const m = state.masters.find(function(x) { return x.id === masterId; });
+ if (!m) return;
+ editingMasterId = m.id;
+ document.getElementById('editMasterArticle').value = m.article || '';
+ document.getElementById('editMasterCode').value = m.itemMaster || '';
+ document.getElementById('editMasterDesc').value = m.description || '';
+ document.getElementById('masterEditModal').classList.remove('hidden');
+ }
+
+ function closeMasterEditModal() {
+ document.getElementById('masterEditModal').classList.add('hidden');
+ editingMasterId = null;
+ }
+
+ function saveMasterEditModal() {
+ if (!editingMasterId) return;
+ const m = state.masters.find(function(x) { return x.id === editingMasterId; });
+ if (!m) return;
+ const article = document.getElementById('editMasterArticle').value.trim().toUpperCase();
+ const itemMaster = document.getElementById('editMasterCode').value.trim().toUpperCase();
+ const description = document.getElementById('editMasterDesc').value.trim();
+ if (!article || !itemMaster || !description) {
+ showToast('Sila lengkapkan semua ruangan Master Item');
+ return;
+ }
+ m.article = article;
+ m.itemMaster = itemMaster;
+ m.description = description;
+ saveState();
+ syncCatalogToSheet();
+ closeMasterEditModal();
+ renderMasterAndLots();
+ if (currentTab === 'grid') renderGrid();
+ if (currentTab === 'excel') renderExcelPreview();
+ showToast('✓ Master ' + article + ' dikemas kini');
  }
 
  function exportBackupJSON() {
@@ -2526,16 +2653,14 @@ function resetAllData() {
  const data = await res.json();
  if (!data || !data.ok) throw new Error('Respons tidak sah');
 
- if (Array.isArray(data.masters) && data.masters.length) {
- data.masters.forEach(function(remoteM) {
- const existing = state.masters.find(function(m) {
- return m.article === remoteM.article && m.itemMaster === remoteM.itemMaster;
- });
- if (existing) {
- existing.description = remoteM.description || existing.description;
- } else {
- state.masters.push(remoteM);
- }
+ if (Array.isArray(data.masters)) {
+ state.masters = data.masters.map(function(remoteM) {
+ return {
+ id: remoteM.id || ('m_' + encodeURIComponent((remoteM.article || '') + '_' + (remoteM.itemMaster || ''))),
+ article: String(remoteM.article || '').trim().toUpperCase(),
+ itemMaster: String(remoteM.itemMaster || '').trim().toUpperCase(),
+ description: String(remoteM.description || '').trim()
+ };
  });
  }
 
@@ -2545,7 +2670,7 @@ function resetAllData() {
  return m.article === remoteL.article && (!remoteL.itemMaster || m.itemMaster === remoteL.itemMaster);
  }) || state.masters.find(function(m) {
  return m.article === remoteL.article;
- }) || state.masters[0];
+ }) || state.masters[0] || { id: '' };
 
  const localIdx = state.lots.findIndex(function(l) { return l.lotNo === remoteL.lotNo; });
  const existingLocalLot = localIdx !== -1 ? state.lots[localIdx] : null;
@@ -2823,11 +2948,15 @@ function resetAllData() {
  }
 
  // INITIALIZE
+ try {
  applyTheme();
  updateSheetStatusLabel();
  renderGrid();
  if (state.sheetUrl) {
  setTimeout(function() { pullFromGoogleSheet({ silent: true }); }, 350);
+ }
+ } catch (e) {
+ console.error('Init error:', e);
  }
  </script>
 </body>

@@ -3,7 +3,7 @@
 <head>
  <meta charset="UTF-8" />
  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
- <title>PVD Stock Picker V3.5</title>
+ <title>PVD Stock Picker V3.8</title>
  <style>
  :root {
  --bg: #f1f5f9;
@@ -919,6 +919,43 @@
  gap: 8px;
  }
 
+ 
+.master-chip-bar {
+ display: flex;
+ flex-wrap: wrap;
+ gap: 6px;
+ margin-bottom: 10px;
+ }
+ .master-chip {
+ background: var(--surface-alt);
+ color: var(--text-muted);
+ border: 1px solid var(--border);
+ padding: 5px 10px;
+ border-radius: 99px;
+ font-size: 11px;
+ font-weight: 800;
+ display: inline-flex;
+ align-items: center;
+ gap: 4px;
+ }
+ .master-chip.active {
+ background: var(--primary-soft);
+ color: var(--primary);
+ border-color: var(--primary-border);
+ }
+ .update-chip {
+ background: var(--amber-soft);
+ color: var(--amber-text);
+ border: 1px solid rgba(245, 158, 11, 0.45);
+ padding: 4px 9px;
+ border-radius: 99px;
+ font-size: 11px;
+ font-weight: 800;
+ display: inline-flex;
+ align-items: center;
+ gap: 3px;
+ }
+
  </style>
 </head>
 <body>
@@ -928,7 +965,7 @@
  <div class="header-inner">
  <div class="header-top-row">
  <div class="brand">
- <div class="logo-badge">V3.5</div>
+ <div class="logo-badge">V3.8</div>
  <h1>PVD Stock Picker</h1>
  </div>
  <div class="header-actions">
@@ -962,6 +999,10 @@
  </div>
  <p id="cardItemMaster" class="item-code mono">SAD250 000 010 220</p>
  <p id="cardDescription" class="item-desc">PVD AD250 0.1mx220m</p>
+ <div id="cardLotMetaRow" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;">
+ <span id="cardLengthBadge" class="badge-lot mono" style="font-size:11px; padding:3px 8px;">Lenght: -</span>
+ <span id="cardLocationBadge" class="badge-lot mono" style="font-size:11px; padding:3px 8px;">Location: -</span>
+ </div>
  </div>
  <div style="display:flex; flex-direction:column; gap:6px; flex-shrink:0;">
  <button type="button" class="btn-secondary" style="width:auto; padding:6px 10px; font-size:11px;" onclick="openEditLotModal(state.activeLotId)">
@@ -1114,6 +1155,8 @@
  <th>E: LOT NO</th>
  <th>F: ROLL NO</th>
  <th>G: PALLET</th>
+ <th>LENGHT</th>
+ <th>LOCATION</th>
  </tr>
  </thead>
  <tbody id="excelPreviewBody"></tbody>
@@ -1156,9 +1199,13 @@
  <div id="lotsListContainer"></div>
  </div>
 
- <div class="card">
- <h2 style="margin:0 0 4px; font-size:15px;">Pangkalan Data Master Item</h2>
+ <div id="masterDataSection" class="card">
+ <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+ <h2 style="margin:0; font-size:15px;">Pangkalan Data Master Item</h2>
+ <span class="master-chip active">🗂️ Tab Master Data</span>
+ </div>
  <p style="margin:0 0 10px; font-size:12px; color:var(--text-muted);">Menentukan Lajur B (ARTICLE), C (ITEM MASTER), dan D (DESCRIPTION).</p>
+ <div class="master-chip-bar" id="masterArticleChipBar"></div>
 
  <form onsubmit="addMasterItem(event)" style="background:var(--surface-alt); padding:10px; border-radius:12px; border:1px solid var(--border); margin-bottom:12px;">
  <div class="master-form-grid">
@@ -1258,11 +1305,44 @@
  <label style="display:block; font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:4px;">Pilih Item Master (Article)</label>
  <select id="lotModalMasterSelect" style="width:100%; font-weight:700;"></select>
  </div>
- <div style="margin-bottom:14px;">
+ <div style="margin-bottom:10px;">
  <label style="display:block; font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:4px;">No. Lot (Lot No)</label>
  <input id="lotModalNumberInput" type="text" placeholder="Contoh: V008135" class="mono" style="width:100%; font-weight:800; text-transform:uppercase;" />
  </div>
+ <div class="master-form-grid" style="margin-bottom:14px;">
+ <div>
+ <label style="display:block; font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:4px;">Lenght</label>
+ <input id="lotModalLengthInput" type="text" placeholder="Contoh: 210 / 220" class="mono" style="width:100%; font-weight:700;" />
+ </div>
+ <div>
+ <label style="display:block; font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:4px;">Location</label>
+ <input id="lotModalLocationInput" type="text" placeholder="Contoh: RACK A1" style="width:100%; font-weight:700; text-transform:uppercase;" />
+ </div>
+ </div>
  <button type="button" class="btn-primary" onclick="saveLotModal()">Simpan Lot</button>
+ </div>
+ </div>
+
+ <!-- MODAL: UPDATE MASTER ITEM -->
+ <div id="masterEditModal" class="modal-backdrop center hidden">
+ <div class="modal-box">
+ <div class="modal-head">
+ <h3>✏️ Update Master Item</h3>
+ <button type="button" class="btn-icon" onclick="closeMasterEditModal()">✕</button>
+ </div>
+ <div style="margin-bottom:10px;">
+ <label style="display:block; font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:4px;">Article</label>
+ <input id="editMasterArticle" type="text" style="width:100%; text-transform:uppercase; font-weight:800;" />
+ </div>
+ <div style="margin-bottom:10px;">
+ <label style="display:block; font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:4px;">Item Master</label>
+ <input id="editMasterCode" type="text" class="mono" style="width:100%; font-weight:700;" />
+ </div>
+ <div style="margin-bottom:14px;">
+ <label style="display:block; font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:4px;">Description</label>
+ <input id="editMasterDesc" type="text" style="width:100%;" />
+ </div>
+ <button type="button" class="btn-primary" onclick="saveMasterEditModal()">Simpan &amp; Update</button>
  </div>
  </div>
 
@@ -1304,7 +1384,7 @@
  </div>
 
  <script>
- const STORAGE_KEY = 'pvd_stock_picker_v3_5';
+ const STORAGE_KEY = 'pvd_stock_picker_v3_8';
  const DEFAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwEd-7Hf7W7uDcB2hv5kr4lvhBGkbVcYzmHChbA3uUaIusVdfecxe0t5nFxozP3hwK_UQ/exec';
 
  const DEFAULT_MASTERS = [
@@ -1373,7 +1453,7 @@
 
  function loadState() {
  try {
- const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('pvd_stock_picker_v3_4') || localStorage.getItem('pvd_stock_picker_v3_3') || localStorage.getItem('pvd_stock_picker_v3_2') || localStorage.getItem('pvd_stock_picker_v3_1') || localStorage.getItem('pvd_stock_picker_v3_0') || localStorage.getItem('pvd_stock_picker_v2_9') || localStorage.getItem('pvd_stock_picker_v2_8') || localStorage.getItem('pvd_stock_picker_v2_7') || localStorage.getItem('pvd_stock_picker_v2_6') || localStorage.getItem('pvd_stock_picker_v2_5') || localStorage.getItem('pvd_stock_picker_v2_4') || localStorage.getItem('pvd_stock_picker_v2_3') || localStorage.getItem('pvd_stock_picker_v2_2') || localStorage.getItem('pvd_stock_picker_v2_1') || localStorage.getItem('pvd_stock_picker_v2_0') || localStorage.getItem('pvd_stock_picker_v1_9') || localStorage.getItem('pvd_stock_picker_v1_8') || localStorage.getItem('pvd_stock_picker_v1_7') || localStorage.getItem('pvd_stock_picker_v1_6') || localStorage.getItem('pvd_stock_picker_v1_5') || localStorage.getItem('pvd_stock_picker_v1_4') || localStorage.getItem('pvd_stock_picker_v1_3') || localStorage.getItem('pvd_stock_picker_v1_2');
+ const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('pvd_stock_picker_v3_7') || localStorage.getItem('pvd_stock_picker_v3_6') || localStorage.getItem('pvd_stock_picker_v3_5') || localStorage.getItem('pvd_stock_picker_v3_4') || localStorage.getItem('pvd_stock_picker_v3_3') || localStorage.getItem('pvd_stock_picker_v3_2') || localStorage.getItem('pvd_stock_picker_v3_1') || localStorage.getItem('pvd_stock_picker_v3_0') || localStorage.getItem('pvd_stock_picker_v2_9') || localStorage.getItem('pvd_stock_picker_v2_8') || localStorage.getItem('pvd_stock_picker_v2_7') || localStorage.getItem('pvd_stock_picker_v2_6') || localStorage.getItem('pvd_stock_picker_v2_5') || localStorage.getItem('pvd_stock_picker_v2_4') || localStorage.getItem('pvd_stock_picker_v2_3') || localStorage.getItem('pvd_stock_picker_v2_2') || localStorage.getItem('pvd_stock_picker_v2_1') || localStorage.getItem('pvd_stock_picker_v2_0') || localStorage.getItem('pvd_stock_picker_v1_9') || localStorage.getItem('pvd_stock_picker_v1_8') || localStorage.getItem('pvd_stock_picker_v1_7') || localStorage.getItem('pvd_stock_picker_v1_6') || localStorage.getItem('pvd_stock_picker_v1_5') || localStorage.getItem('pvd_stock_picker_v1_4') || localStorage.getItem('pvd_stock_picker_v1_3') || localStorage.getItem('pvd_stock_picker_v1_2');
  if (!raw) return createInitialState();
  const parsed = JSON.parse(raw);
  if (!parsed || !Array.isArray(parsed.masters) || !parsed.masters.length) {
@@ -1605,6 +1685,10 @@ function showToast(msg, actionLabel, actionCallback) {
  document.getElementById('cardLotBadge').textContent = lot.lotNo;
  document.getElementById('cardItemMaster').textContent = master.itemMaster;
  document.getElementById('cardDescription').textContent = master.description;
+ const lenEl = document.getElementById('cardLengthBadge');
+ const locEl = document.getElementById('cardLocationBadge');
+ if (lenEl) lenEl.textContent = 'Lenght: ' + (lot.length || '-');
+ if (locEl) locEl.textContent = 'Location: ' + (lot.location || '-');
 
  const completeBadge = document.getElementById('cardCompleteBadge');
  if (stats.isComplete) {
@@ -1704,7 +1788,9 @@ function showToast(msg, actionLabel, actionCallback) {
  lotNo: l.lotNo,
  article: m.article,
  itemMaster: m.itemMaster,
- description: m.description
+ description: m.description,
+ length: l.length || '',
+ location: l.location || ''
  };
  });
  applySyncIndicators('syncing', 'Master & Lot');
@@ -1736,7 +1822,9 @@ function showToast(msg, actionLabel, actionCallback) {
  lotNo: lot.lotNo,
  article: m.article,
  itemMaster: m.itemMaster,
- description: m.description
+ description: m.description,
+ length: lot.length || '',
+ location: lot.location || ''
  }];
  const logRows = buildExcelRows({ scope: 'active', lotFilter: 'all', dateFilter: 'all' }).rows;
 
@@ -1980,6 +2068,8 @@ function toggleSetPicked(setIdx) {
  document.getElementById('lotModalTitle').textContent = 'Tambah Lot Baru';
  populateLotMasterSelect(state.masters[0].id);
  document.getElementById('lotModalNumberInput').value = '';
+ document.getElementById('lotModalLengthInput').value = '';
+ document.getElementById('lotModalLocationInput').value = '';
  document.getElementById('lotModal').classList.remove('hidden');
  }
 
@@ -1990,6 +2080,8 @@ function toggleSetPicked(setIdx) {
  document.getElementById('lotModalTitle').textContent = 'Edit Lot & Item Master';
  populateLotMasterSelect(lot.masterId);
  document.getElementById('lotModalNumberInput').value = lot.lotNo;
+ document.getElementById('lotModalLengthInput').value = lot.length || '';
+ document.getElementById('lotModalLocationInput').value = lot.location || '';
  document.getElementById('lotModal').classList.remove('hidden');
  }
 
@@ -2001,6 +2093,8 @@ function toggleSetPicked(setIdx) {
  function saveLotModal() {
  const masterId = document.getElementById('lotModalMasterSelect').value;
  const lotNo = document.getElementById('lotModalNumberInput').value.trim().toUpperCase();
+ const lengthVal = document.getElementById('lotModalLengthInput').value.trim();
+ const locationVal = document.getElementById('lotModalLocationInput').value.trim().toUpperCase();
  if (!lotNo) {
  showToast('Sila masukkan No. Lot');
  return;
@@ -2011,11 +2105,13 @@ function toggleSetPicked(setIdx) {
  if (lot) {
  lot.masterId = masterId;
  lot.lotNo = lotNo;
+ lot.length = lengthVal;
+ lot.location = locationVal;
  showToast('Lot ' + lotNo + ' dikemas kini');
  }
  } else {
  const newId = 'lot_' + Date.now();
- state.lots.unshift({ id: newId, lotNo: lotNo, masterId: masterId, sets: {} });
+ state.lots.unshift({ id: newId, lotNo: lotNo, masterId: masterId, length: lengthVal, location: locationVal, sets: {} });
  state.activeLotId = newId;
  showToast('Lot baru ' + lotNo + ' ditambah');
  }
@@ -2078,6 +2174,7 @@ function toggleSetPicked(setIdx) {
  statusBadge +
  '</div>' +
  '<div style="font-size:11px; color:var(--text-muted); margin-top:4px;">Diambil: <b>' + stats.pickedCount + '/40</b> Set (' + stats.totalRolls + ' roll) • A7: <b>' + stats.a7Count + '</b></div>' +
+ ((lot.length || lot.location) ? '<div style="font-size:10.5px; color:var(--text-muted); margin-top:2px;">Lenght: <b>' + (lot.length || '-') + '</b> • Location: <b>' + (lot.location || '-') + '</b></div>' : '') +
  '</div>' +
  '<div class="list-item-actions">' +
  '<button type="button" onclick="openA4ReportModal(\'' + lot.id + '\')" style="background:var(--primary-soft); color:var(--primary); border:1px solid var(--primary-border); padding:7px 9px; font-size:12px;">📄 A4</button>' +
@@ -2089,14 +2186,40 @@ function toggleSetPicked(setIdx) {
  lotsContainer.appendChild(card);
  });
 
+ const chipBar = document.getElementById('masterArticleChipBar');
+ if (chipBar) {
+ const articles = ['ALL'].concat(Array.from(new Set(state.masters.map(function(m) { return String(m.article || '').trim().toUpperCase(); }).filter(Boolean))));
+ chipBar.innerHTML = '';
+ articles.forEach(function(art) {
+ const cBtn = document.createElement('button');
+ cBtn.type = 'button';
+ cBtn.className = 'master-chip' + (selectedMasterArticleFilter === art ? ' active' : '');
+ cBtn.textContent = art === 'ALL' ? ('Semua (' + state.masters.length + ')') : art;
+ cBtn.onclick = function() {
+ selectedMasterArticleFilter = art;
+ renderMasterAndLots();
+ };
+ chipBar.appendChild(cBtn);
+ });
+ }
+
  const mastersList = document.getElementById('masterItemsList');
  mastersList.innerHTML = '';
- state.masters.forEach(function(m) {
+ const filteredMasters = state.masters.filter(function(m) {
+ if (selectedMasterArticleFilter === 'ALL') return true;
+ return String(m.article || '').trim().toUpperCase() === selectedMasterArticleFilter;
+ });
+ filteredMasters.forEach(function(m) {
  const row = document.createElement('div');
  row.className = 'list-item';
- const delMaster = state.masters.length > 1
- ? '<div class="list-item-actions"><button type="button" onclick="deleteMasterItem(\'' + m.id + '\')" style="background:transparent; color:var(--danger); font-size:12px; padding:4px 8px;">Padam</button></div>'
+ const delBtn = state.masters.length > 1
+ ? '<button type="button" onclick="deleteMasterItem(\'\' + m.id + \'\')" style="background:transparent; color:var(--danger); font-size:12px; padding:4px 8px;">Padam</button>'
  : '';
+ const actionsHtml =
+ '<div class="list-item-actions">' +
+ '<button type="button" class="update-chip" onclick="openMasterEditModal(\'\' + m.id + \'\')">✏️ Update</button>' +
+ delBtn +
+ '</div>';
  row.innerHTML =
  '<div class="list-item-info">' +
  '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
@@ -2105,7 +2228,7 @@ function toggleSetPicked(setIdx) {
  '</div>' +
  '<div style="font-size:11px; color:var(--text-muted); margin-top:2px;">' + m.description + '</div>' +
  '</div>' +
- delMaster;
+ actionsHtml;
  mastersList.appendChild(row);
  });
  }
@@ -2161,6 +2284,47 @@ function toggleSetPicked(setIdx) {
  syncCatalogToSheet();
  renderMasterAndLots();
  showToast('Master item dipadam');
+ }
+
+ let selectedMasterArticleFilter = 'ALL';
+ let editingMasterId = null;
+
+ function openMasterEditModal(masterId) {
+ const m = state.masters.find(function(x) { return x.id === masterId; });
+ if (!m) return;
+ editingMasterId = m.id;
+ document.getElementById('editMasterArticle').value = m.article || '';
+ document.getElementById('editMasterCode').value = m.itemMaster || '';
+ document.getElementById('editMasterDesc').value = m.description || '';
+ document.getElementById('masterEditModal').classList.remove('hidden');
+ }
+
+ function closeMasterEditModal() {
+ document.getElementById('masterEditModal').classList.add('hidden');
+ editingMasterId = null;
+ }
+
+ function saveMasterEditModal() {
+ if (!editingMasterId) return;
+ const m = state.masters.find(function(x) { return x.id === editingMasterId; });
+ if (!m) return;
+ const article = document.getElementById('editMasterArticle').value.trim().toUpperCase();
+ const itemMaster = document.getElementById('editMasterCode').value.trim().toUpperCase();
+ const description = document.getElementById('editMasterDesc').value.trim();
+ if (!article || !itemMaster || !description) {
+ showToast('Sila lengkapkan semua ruangan Master Item');
+ return;
+ }
+ m.article = article;
+ m.itemMaster = itemMaster;
+ m.description = description;
+ saveState();
+ syncCatalogToSheet();
+ closeMasterEditModal();
+ renderMasterAndLots();
+ if (currentTab === 'grid') renderGrid();
+ if (currentTab === 'excel') renderExcelPreview();
+ showToast('✓ Master ' + article + ' dikemas kini');
  }
 
  function exportBackupJSON() {
@@ -2283,6 +2447,8 @@ function resetAllData() {
  colF: range.label,
  colG: '1',
  colI: s.locked ? '1' : '',
+ colJ: lot.length || '',
+ colK: lot.location || '',
  isA7: false
  });
 
@@ -2299,6 +2465,8 @@ function resetAllData() {
  colF: String(rollNum).padStart(3, '0'),
  colG: '',
  colI: s.locked ? '1' : '',
+ colJ: lot.length || '',
+ colK: lot.location || '',
  isA7: true
  });
  });
@@ -2350,7 +2518,7 @@ function resetAllData() {
  tbody.innerHTML = '';
 
  if (!finalData.length) {
- tbody.innerHTML = '<tr><td colspan="6" style="padding:24px; text-align:center; color:var(--text-muted);">Tiada set ditanda untuk tapisan semasa.</td></tr>';
+ tbody.innerHTML = '<tr><td colspan="8" style="padding:24px; text-align:center; color:var(--text-muted);">Tiada set ditanda untuk tapisan semasa.</td></tr>';
  return;
  }
 
@@ -2363,7 +2531,9 @@ function resetAllData() {
  '<td>' + r.colD + '</td>' +
  '<td>' + r.colE + '</td>' +
  '<td>' + r.colF + '</td>' +
- '<td style="text-align:center;">' + r.colG + '</td>';
+ '<td style="text-align:center;">' + r.colG + '</td>' +
+ '<td>' + (r.colJ || '') + '</td>' +
+ '<td>' + (r.colK || '') + '</td>';
  tbody.appendChild(tr);
  });
  }
@@ -2538,6 +2708,8 @@ function resetAllData() {
  id: remoteL.id || ('lot_' + remoteL.lotNo),
  lotNo: remoteL.lotNo,
  masterId: matchedMaster.id,
+ length: (remoteL.length !== undefined && remoteL.length !== '') ? String(remoteL.length) : ((existingLocalLot && existingLocalLot.length) || ''),
+ location: (remoteL.location !== undefined && remoteL.location !== '') ? String(remoteL.location) : ((existingLocalLot && existingLocalLot.location) || ''),
  sets: normalizedSets
  };
 
@@ -2581,7 +2753,9 @@ function resetAllData() {
  lotNo: lot.lotNo,
  article: m.article,
  itemMaster: m.itemMaster,
- description: m.description
+ description: m.description,
+ length: lot.length || '',
+ location: lot.location || ''
  }];
  const logRows = buildExcelRows({ scope: 'active', lotFilter: 'all', dateFilter: 'all' }).rows;
 
@@ -2642,7 +2816,9 @@ function resetAllData() {
  lotNo: lot.lotNo,
  article: m.article,
  itemMaster: m.itemMaster,
- description: m.description
+ description: m.description,
+ length: lot.length || '',
+ location: lot.location || ''
  };
  });
 
@@ -2778,11 +2954,15 @@ function resetAllData() {
  }
 
  // INITIALIZE
+ try {
  applyTheme();
  updateSheetStatusLabel();
  renderGrid();
  if (state.sheetUrl) {
  setTimeout(function() { pullFromGoogleSheet({ silent: true }); }, 350);
+ }
+ } catch (e) {
+ console.error('Init error:', e);
  }
  </script>
 </body>

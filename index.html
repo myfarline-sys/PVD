@@ -3,7 +3,7 @@
 <head>
  <meta charset="UTF-8" />
  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
- <title>PVD Stock Picker V3.16</title>
+ <title>PVD Stock Picker V3.17</title>
  <style>
  :root {
  --bg: #f1f5f9;
@@ -965,7 +965,7 @@
  <div class="header-inner">
  <div class="header-top-row">
  <div class="brand">
- <div class="logo-badge">V3.16</div>
+ <div class="logo-badge">V3.17</div>
  <h1>PVD Stock Picker</h1>
  </div>
  <div class="header-actions">
@@ -1294,6 +1294,31 @@
  </div>
  </div>
 
+ <!-- MODAL: EDIT SET ROLL RANGE (LONG-PRESS ON BOX) -->
+ <div id="rangeModal" class="modal-backdrop center hidden">
+ <div class="modal-box" style="max-width:340px;">
+ <div class="modal-head">
+ <h3 id="rangeModalTitle">Ubah Julat Roll Set</h3>
+ <button type="button" class="btn-icon" onclick="closeRangeModal()">✕</button>
+ </div>
+ <p id="rangeModalSub" style="margin:0 0 10px; font-size:12px; color:var(--text-muted);">
+ Jika production buat roll tak penuh 22 roll, ubah no. roll tamat bagi set ini.
+ </p>
+ <div style="margin-bottom:10px;">
+ <label style="display:block; font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:4px;">No. Roll Mula (Tetap)</label>
+ <input id="rangeStartInput" type="number" readonly class="mono" style="width:100%; font-weight:800; background:var(--surface-alt); opacity:0.8;" />
+ </div>
+ <div style="margin-bottom:12px;">
+ <label style="display:block; font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:4px;">No. Roll Tamat (Roll Terakhir Set)</label>
+ <input id="rangeEndInput" type="number" inputmode="numeric" class="mono" style="width:100%; font-weight:800;" oninput="updateRangePreviewText()" />
+ <div id="rangeCountHint" style="font-size:11px; font-weight:700; color:var(--primary); margin-top:5px;">Jumlah: 22 roll</div>
+ </div>
+ <div style="display:flex; gap:8px;">
+ <button type="button" class="btn-secondary" style="width:auto;" onclick="resetRangeToDefault22()">Asal (22)</button>
+ <button type="button" class="btn-primary" onclick="saveRangeModal()">Simpan Julat</button>
+ </div>
+ </div>
+ </div>
  <!-- MODAL: NEW / EDIT LOT -->
  <div id="lotModal" class="modal-backdrop hidden">
  <div class="modal-box">
@@ -1384,7 +1409,7 @@
  </div>
 
  <script>
- const STORAGE_KEY = 'pvd_stock_picker_v3_16';
+ const STORAGE_KEY = 'pvd_stock_picker_v3_17';
  const DEFAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwEd-7Hf7W7uDcB2hv5kr4lvhBGkbVcYzmHChbA3uUaIusVdfecxe0t5nFxozP3hwK_UQ/exec';
 
  const DEFAULT_MASTERS = [];
@@ -1514,25 +1539,40 @@
  return state.masters.find(function(m) { return m.id === id; }) || state.masters[0] || { id: '', article: 'TIADA MASTER', itemMaster: '-', description: 'Sila tambah item di Tab Master Data' };
  }
 
- function getSetRange(setIndex) {
- const start = (setIndex - 1) * 22 + 1;
- const end = setIndex * 22;
+ function getSetRange(setIndex, setData) {
+ const defaultStart = (setIndex - 1) * 22 + 1;
+ const defaultEnd = setIndex * 22;
+ let end = defaultEnd;
+ if (setData && setData.customEndRoll !== undefined && setData.customEndRoll !== null && setData.customEndRoll !== '') {
+ const parsedEnd = parseInt(setData.customEndRoll, 10);
+ if (!isNaN(parsedEnd) && parsedEnd >= defaultStart && parsedEnd <= defaultEnd) {
+ end = parsedEnd;
+ }
+ }
+ const count = end - defaultStart + 1;
  return {
- start: start,
+ start: defaultStart,
  end: end,
- label: String(start).padStart(3, '0') + '-' + String(end).padStart(3, '0')
+ defaultStart: defaultStart,
+ defaultEnd: defaultEnd,
+ count: count,
+ isPartial: end < defaultEnd,
+ label: String(defaultStart).padStart(3, '0') + '-' + String(end).padStart(3, '0')
  };
  }
 
  function getLotStats(lot) {
  let pickedCount = 0;
+ let totalRolls = 0;
  let a7Count = 0;
  let latestDate = '';
  const sets = lot.sets || {};
  for (let i = 1; i <= 40; i++) {
  const s = sets[i];
+ const r = getSetRange(i, s);
  if (s && s.picked) {
  pickedCount++;
+ totalRolls += r.count;
  if (s.date && s.date > latestDate) latestDate = s.date;
  }
  if (s && Array.isArray(s.a7)) {
@@ -1541,7 +1581,7 @@
  }
  return {
  pickedCount: pickedCount,
- totalRolls: pickedCount * 22,
+ totalRolls: totalRolls,
  a7Count: a7Count,
  isComplete: pickedCount === 40,
  completedDate: pickedCount === 40 ? (latestDate || getTodayISO()) : null
@@ -1722,8 +1762,8 @@ function showToast(msg, actionLabel, actionCallback) {
  container.innerHTML = '';
 
  for (let i = 1; i <= 40; i++) {
- const range = getSetRange(i);
  const setData = (lot.sets && lot.sets[i]) ? lot.sets[i] : { picked: false, date: '', a7: [] };
+ const range = getSetRange(i, setData);
  const hasA7 = Array.isArray(setData.a7) && setData.a7.length > 0;
 
  if (filterVal === 'picked' && !setData.picked) continue;
@@ -1754,7 +1794,7 @@ function showToast(msg, actionLabel, actionCallback) {
  : '<span class="set-roll-hint">22 roll</span>';
 
  card.innerHTML =
- '<div onclick="toggleSetPicked(' + i + ')" style="cursor:pointer;">' +
+ '<div class="set-toggle-zone" data-set-idx="' + i + '" style="cursor:pointer;">' +
  '<div class="set-top">' +
  '<span class="set-num">' + (setData.picked ? '✓ ' : '') + '#' + String(i).padStart(2, '0') + (isLocked ? ' • LOCKED' : '') + '</span>' +
  topRightHtml +
@@ -1762,6 +1802,34 @@ function showToast(msg, actionLabel, actionCallback) {
  '<div class="set-range mono">' + range.label + '</div>' +
  '</div>' +
  '<button type="button" class="a7-btn' + (hasA7 ? ' has-a7' : '') + '" onclick="openA7Modal(' + i + ')">' + a7Text + '</button>';
+
+ const toggleZone = card.querySelector('.set-toggle-zone');
+ if (toggleZone) {
+ let pressTimer = null;
+ let longPressed = false;
+ const startPress = function() {
+ longPressed = false;
+ clearTimeout(pressTimer);
+ pressTimer = setTimeout(function() {
+ longPressed = true;
+ openRangeModal(i);
+ }, 480);
+ };
+ const cancelPress = function() {
+ clearTimeout(pressTimer);
+ };
+ toggleZone.addEventListener('pointerdown', startPress);
+ toggleZone.addEventListener('pointerup', cancelPress);
+ toggleZone.addEventListener('pointerleave', cancelPress);
+ toggleZone.addEventListener('pointercancel', cancelPress);
+ toggleZone.addEventListener('click', function() {
+ if (longPressed) {
+ longPressed = false;
+ return;
+ }
+ toggleSetPicked(i);
+ });
+ }
 
  container.appendChild(card);
  }
@@ -2007,6 +2075,77 @@ function toggleSetPicked(setIdx) {
  autoSyncActiveLotToSheet();
  showToast('Tarikh dikemas kini: ' + formatDateShort(val));
  }
+
+ /* ==================== SET RANGE MODAL (PARTIAL ROLLS) ==================== */
+ let modalRangeSetIdx = null;
+
+ function openRangeModal(setIdx) {
+ modalRangeSetIdx = setIdx;
+ const lot = getActiveLot();
+ const setData = (lot.sets && lot.sets[setIdx]) ? lot.sets[setIdx] : { picked: false, date: '', a7: [] };
+ const range = getSetRange(setIdx, setData);
+
+ document.getElementById('rangeModalTitle').textContent = 'Set #' + String(setIdx).padStart(2, '0') + ' (' + lot.lotNo + ')';
+ document.getElementById('rangeStartInput').value = String(range.defaultStart).padStart(3, '0');
+ document.getElementById('rangeEndInput').min = range.defaultStart;
+ document.getElementById('rangeEndInput').max = range.defaultEnd;
+ document.getElementById('rangeEndInput').value = range.end;
+ updateRangePreviewText();
+ document.getElementById('rangeModal').classList.remove('hidden');
+ }
+
+ function closeRangeModal() {
+ document.getElementById('rangeModal').classList.add('hidden');
+ modalRangeSetIdx = null;
+ }
+
+ function updateRangePreviewText() {
+ if (!modalRangeSetIdx) return;
+ const defaultStart = (modalRangeSetIdx - 1) * 22 + 1;
+ const defaultEnd = modalRangeSetIdx * 22;
+ let endVal = parseInt(document.getElementById('rangeEndInput').value, 10);
+ if (isNaN(endVal)) endVal = defaultEnd;
+ if (endVal < defaultStart) endVal = defaultStart;
+ if (endVal > defaultEnd) endVal = defaultEnd;
+ const count = endVal - defaultStart + 1;
+ document.getElementById('rangeCountHint').textContent =
+ 'Julat: ' + String(defaultStart).padStart(3, '0') + '-' + String(endVal).padStart(3, '0') + ' (' + count + ' roll)';
+ }
+
+ function resetRangeToDefault22() {
+ if (!modalRangeSetIdx) return;
+ document.getElementById('rangeEndInput').value = modalRangeSetIdx * 22;
+ updateRangePreviewText();
+ }
+
+ function saveRangeModal() {
+ if (!modalRangeSetIdx) return;
+ const lot = getActiveLot();
+ if (!lot.sets) lot.sets = {};
+ const defaultStart = (modalRangeSetIdx - 1) * 22 + 1;
+ const defaultEnd = modalRangeSetIdx * 22;
+ let endVal = parseInt(document.getElementById('rangeEndInput').value, 10);
+ if (isNaN(endVal) || endVal < defaultStart || endVal > defaultEnd) {
+ showToast('Masukkan no. roll tamat antara ' + defaultStart + ' hingga ' + defaultEnd);
+ return;
+ }
+ const prev = lot.sets[modalRangeSetIdx] || { picked: false, date: '', a7: [], locked: false };
+ const nextCustomEnd = (endVal === defaultEnd) ? '' : endVal;
+ lot.sets[modalRangeSetIdx] = {
+ picked: prev.picked,
+ date: prev.date || '',
+ a7: (prev.a7 || []).filter(function(r) { return r >= defaultStart && r <= endVal; }),
+ locked: !!prev.locked,
+ customEndRoll: nextCustomEnd
+ };
+ saveState();
+ closeRangeModal();
+ renderGrid();
+ autoSyncActiveLotToSheet();
+ showToast('Julat Set #' + String(modalRangeSetIdx).padStart(2, '0') + ' dikemas kini (' + (endVal - defaultStart + 1) + ' roll)');
+ }
+
+
 
  /* ==================== LOT SWITCHING & MODALS ==================== */
  function switchRelativeLot(step, scrollTopAfter) {
@@ -2519,7 +2658,7 @@ function resetAllData() {
  if (s.date) availableDates[s.date] = true;
  if (dateFilter !== 'all' && s.date !== dateFilter) continue;
 
- const range = getSetRange(i);
+ const range = getSetRange(i, s);
  rows.push({
  lotNo: lot.lotNo,
  setIdx: i,
@@ -2956,7 +3095,7 @@ function resetAllData() {
  function buildA4HalfTableRows(lot, startIdx, endIdx) {
  let rowsHtml = '';
  for (let i = startIdx; i <= endIdx; i++) {
- const range = getSetRange(i);
+ const range = getSetRange(i, s);
  const s = (lot.sets && lot.sets[i]) ? lot.sets[i] : { picked: false, date: '', a7: [] };
  const checkMark = s.picked ? '✓' : '';
  const a7Str = (Array.isArray(s.a7) && s.a7.length > 0)

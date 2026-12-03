@@ -3,7 +3,7 @@
 <head>
  <meta charset="UTF-8" />
  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
- <title>PVD Stock Picker V3.17</title>
+ <title>PVD Stock Picker V3.18</title>
  <style>
  :root {
  --bg: #f1f5f9;
@@ -965,7 +965,7 @@
  <div class="header-inner">
  <div class="header-top-row">
  <div class="brand">
- <div class="logo-badge">V3.17</div>
+ <div class="logo-badge">V3.18</div>
  <h1>PVD Stock Picker</h1>
  </div>
  <div class="header-actions">
@@ -1409,7 +1409,7 @@
  </div>
 
  <script>
- const STORAGE_KEY = 'pvd_stock_picker_v3_17';
+ const STORAGE_KEY = 'pvd_stock_picker_v3_18';
  const DEFAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwEd-7Hf7W7uDcB2hv5kr4lvhBGkbVcYzmHChbA3uUaIusVdfecxe0t5nFxozP3hwK_UQ/exec';
 
  const DEFAULT_MASTERS = [];
@@ -3095,8 +3095,8 @@ function resetAllData() {
  function buildA4HalfTableRows(lot, startIdx, endIdx) {
  let rowsHtml = '';
  for (let i = startIdx; i <= endIdx; i++) {
- const range = getSetRange(i, s);
  const s = (lot.sets && lot.sets[i]) ? lot.sets[i] : { picked: false, date: '', a7: [] };
+ const range = getSetRange(i, s);
  const checkMark = s.picked ? '✓' : '';
  const a7Str = (Array.isArray(s.a7) && s.a7.length > 0)
  ? s.a7.map(function(n) { return String(n).padStart(3, '0'); }).join(', ')

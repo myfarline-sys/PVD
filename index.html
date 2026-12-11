@@ -253,7 +253,25 @@
       color: var(--muted);
       margin-top: 2px;
     }
+.lock-toggle-btn {
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.18);
+      color: inherit;
+      border-radius: 7px;
+      padding: 2px 6px;
+      font-size: 11px;
+      line-height: 1.2;
+      font-weight: 800;
+      cursor: pointer;
+    }
 
+    .set-card:not(.picked) .lock-toggle-btn {
+      border-color: var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    
     .lot-meta-pills {
       display: flex;
       flex-wrap: wrap;
@@ -1765,7 +1783,28 @@
       applySyncIndicators(currentSyncVisualState, currentSyncDetail);
     }
 
-   function renderGrid() {
+  function toggleSetLock(setIdx) {
+      const lot = getActiveLot();
+      if (!lot || !lot.id) return;
+      const k = String(setIdx);
+      const s = lot.sets[k];
+      if (!s) return;
+
+      if (!s.picked) {
+        s.picked = true;
+        if (!s.date) s.date = getTodayISO();
+        s.locked = true;
+      } else {
+        s.locked = !s.locked;
+      }
+
+      saveState();
+      triggerFeedback('tick');
+      renderGrid();
+      scheduleDebouncedActiveLotSync();
+    }
+
+    function renderGrid() {
       renderActiveLotBanner();
       const lot = getActiveLot();
       const hasRealLot = !!(lot && lot.id);
@@ -1808,6 +1847,10 @@
           ? ('A7: ' + a7List.map(function(r) { return String(r).padStart(3, '0'); }).join(', '))
           : '+ A7 (Max 2)';
 
+        const lockBtnHtml = hasRealLot
+          ? ('<button type="button" class="lock-toggle-btn" title="' + (isLocked ? 'Buka kunci set' : 'Kunci set') + '" onclick="event.stopPropagation(); toggleSetLock(' + i + ')">' + (isLocked ? '🔒' : '🔓') + '</button>')
+          : '';
+
         html +=
           '<div class="set-card' + (s.picked ? ' picked' : '') + (a7List.length ? ' has-a7' : '') + '" ' +
             (hasRealLot ? ('onclick="toggleSetPicked(' + i + ')"') : '') + '>' +
@@ -1817,7 +1860,7 @@
                 (subStatusText ? ('<span class="set-state-sub">' + subStatusText + '</span>') : '') +
               '</div>' +
               '<div class="set-top-right">' +
-                (isLocked ? '<span class="lock-badge" title="Set berkunci">🔒</span>' : '') +
+                lockBtnHtml +
                 (s.picked && hasRealLot
                   ? ('<button type="button" class="date-mini-btn" onclick="event.stopPropagation(); openDateModal(' + i + ')">' + (s.date ? ('📅 ' + formatDateShort(s.date)) : '📅') + '</button>')
                   : ('<span>' + rightMetaText + '</span>')) +
@@ -1839,7 +1882,8 @@
         html = '<div class="card" style="grid-column:1/-1; text-align:center; color:var(--muted);">Tiada set sepadan dengan carian atau tapisan.</div>';
       }
       container.innerHTML = html;
-    }  
+    }
+ 
 
     function toggleSetPicked(setIdx) {
       const lot = getActiveLot();

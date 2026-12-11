@@ -260,7 +260,16 @@
       gap: 6px;
       margin-top: 8px;
     }
-
+ .lock-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      line-height: 1;
+      padding: 2px 5px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.2);
+    }
     .meta-pill {
       font-size: 11px;
       font-weight: 700;
@@ -1756,7 +1765,7 @@
       applySyncIndicators(currentSyncVisualState, currentSyncDetail);
     }
 
-     function renderGrid() {
+   function renderGrid() {
       renderActiveLotBanner();
       const lot = getActiveLot();
       const hasRealLot = !!(lot && lot.id);
@@ -1784,11 +1793,12 @@
         if (filterVal === 'UNPICKED' && s.picked) continue;
         if (filterVal === 'A7' && !a7List.length) continue;
 
+        const isLocked = !!(s.picked && s.locked);
         const rollCountInSet = bounds.endRoll - bounds.startRoll + 1;
         const rangeLabel = String(bounds.startRoll).padStart(3, '0') + '-' + String(bounds.endRoll).padStart(3, '0');
         const setCode = '#' + String(i).padStart(2, '0');
         const subStatusText = s.picked
-          ? (s.locked ? '• LOCKED' : '• PICKED')
+          ? (isLocked ? '• LOCKED' : '• PICKED')
           : '';
         const rightMetaText = s.picked
           ? (s.date ? ('📅 ' + formatDateShort(s.date)) : '')
@@ -1807,6 +1817,7 @@
                 (subStatusText ? ('<span class="set-state-sub">' + subStatusText + '</span>') : '') +
               '</div>' +
               '<div class="set-top-right">' +
+                (isLocked ? '<span class="lock-badge" title="Set berkunci">🔒</span>' : '') +
                 (s.picked && hasRealLot
                   ? ('<button type="button" class="date-mini-btn" onclick="event.stopPropagation(); openDateModal(' + i + ')">' + (s.date ? ('📅 ' + formatDateShort(s.date)) : '📅') + '</button>')
                   : ('<span>' + rightMetaText + '</span>')) +
@@ -1828,8 +1839,7 @@
         html = '<div class="card" style="grid-column:1/-1; text-align:center; color:var(--muted);">Tiada set sepadan dengan carian atau tapisan.</div>';
       }
       container.innerHTML = html;
-    }
-
+    }  
 
     function toggleSetPicked(setIdx) {
       const lot = getActiveLot();

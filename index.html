@@ -1356,15 +1356,18 @@
   <div id="a4ReportModal" class="modal-backdrop center hidden">
     <div class="report-modal-box">
       <div class="report-toolbar no-print">
-        <div>
-          <div style="font-size:11px; font-weight:800; color:#059669;">PRATONTON LAPORAN LOT (A4 LANDSCAPE • TENGAH KIRI-KANAN • BAWAH 4CM)</div>
-          <div id="a4ModalSubtitle" style="font-size:13px; font-weight:800;">-</div>
+          <div>
+            <div style="font-size:11px; font-weight:800; color:#059669;">PRATONTON LAPORAN LOT (A4 LANDSCAPE • TENGAH KIRI-KANAN • BAWAH 4CM)</div>
+            <div id="a4ModalSubtitle" style="font-size:13px; font-weight:800;">-</div>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+            <button type="button" id="btnA4ArchiveCompleteLot" class="hidden" style="background:#e11d48; color:#fff; width:auto; padding:8px 12px; font-size:12px; font-weight:800;" onclick="archiveCompletedLotFromReport()">
+              🗄️ Arkibkan Lot (40/40)
+            </button>
+            <button type="button" class="btn-primary" style="width:auto; padding:8px 14px; font-size:12px;" onclick="window.print()">🖨️ Cetak / Simpan PDF A4</button>
+            <button type="button" class="btn-icon" style="background:#f1f5f9; color:#0f172a; border-color:#cbd5e1;" onclick="closeA4ReportModal()">✕</button>
+          </div>
         </div>
-        <div style="display:flex; gap:6px; align-items:center;">
-          <button type="button" class="btn-primary" style="width:auto; padding:8px 14px; font-size:12px;" onclick="window.print()">🖨️ Cetak / Simpan PDF A4</button>
-          <button type="button" class="btn-icon" style="background:#f1f5f9; color:#0f172a; border-color:#cbd5e1;" onclick="closeA4ReportModal()">✕</button>
-        </div>
-      </div>
       <div id="a4PrintableContent" class="a4-sheet"></div>
     </div>
   </div>
@@ -3276,11 +3279,66 @@
       }
       return rowsHtml;
     }
+ let activeReportLotId = null;
+
+    function archiveCompletedLotFromReport() {
+      const targetId = activeReportLotId || state.activeLotId;
+      const lot = state.lots.find(function(l) { return l.id === targetId; });
+      if (!lot) return;
+
+      const stats = getLotStats(lot);
+      if (!stats.isComplete) {
+        triggerFeedback('error');
+        showToast('Lot ' + lot.lotNo + ' belum mencapai 40/40 set');
+        return;
+      }
+
+      if (!confirm('Sahkan Report A4 telah disemak/dicetak dan arkibkan Lot ' + lot.lotNo + ' (40/40 set) ke Archive_Master_Lot & Archive_Log_PVD?')) {
+        return;
+      }
+
+      if (!Array.isArray(state.deletedLotNos)) state.deletedLotNos = [];
+      const normNo = String(lot.lotNo || '').trim().toUpperCase();
+      if (normNo && state.deletedLotNos.indexOf(normNo) === -1) {
+        state.deletedLotNos.push(normNo);
+      }
+
+      state.lots = state.lots.filter(function(l) { return l.id !== lot.id; });
+      state.activeLotId = state.lots.length ? state.lots[0].id : '';
+      saveState();
+
+      if (state.sheetUrl && normNo) {
+        enqueueSheetPost({
+          payload: { deleteLotNos: [normNo] },
+          label: 'Arkib ' + normNo,
+          detail: 'Diarkibkan (40/40): ' + normNo
+        }).catch(function() {});
+      }
+
+      triggerFeedback('tick');
+      closeA4ReportModal();
+      updateExcelBadge();
+      if (currentTab === 'grid') renderGrid();
+      if (currentTab === 'master') renderMasterAndLots();
+      if (currentTab === 'excel') renderExcelPreview();
+      showToast('🗄️ Lot ' + lot.lotNo + ' (40/40) diarkibkan & notifikasi dihantar');
+    }
 
     function openA4ReportModal(lotId) {
       const lot = state.lots.find(function(l) { return l.id === lotId; }) || getActiveLot();
+      activeReportLotId = lot && lot.id ? lot.id : '';
       const master = getMasterById(lot.masterId);
       const stats = getLotStats(lot);
+
+      const archiveBtn = document.getElementById('btnA4ArchiveCompleteLot');
+      if (archiveBtn) {
+        if (lot && lot.id && stats.isComplete) {
+          archiveBtn.textContent = '🗄️ Arkibkan ' + lot.lotNo + ' (40/40)';
+          archiveBtn.classList.remove('hidden');
+        } else {
+          archiveBtn.classList.add('hidden');
+        }
+      }
 
       const allA7Rolls = [];
       const datesSet = {};
@@ -3348,8 +3406,9 @@
 
     function closeA4ReportModal() {
       document.getElementById('a4ReportModal').classList.add('hidden');
+      activeReportLotId = null;
     }
-
+    
     // INITIALIZE
     try {
       applyTheme();

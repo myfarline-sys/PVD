@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="PVD Picker">
  <meta charset="UTF-8" />
  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
- <title>PVD Stock Picker V3.18</title>
+ <title>PVD Stock Picker V3.19</title>
  <style>
  :root {
  --bg: #f1f5f9;
@@ -267,7 +267,6 @@
  border-radius: 99px;
  transition: width 0.25s ease;
  }
-
 
  /* SEARCH ROW */
  .search-row { display: flex; gap: 8px; margin-bottom: 8px; }
@@ -550,7 +549,7 @@
  max-width: 92vw;
  }
  html.dark .toast { background: #f8fafc; color: #0f172a; }
- 
+
 /* A4 REPORT MODAL & PRINT STYLES */
  .report-modal-box {
  background: #ffffff;
@@ -795,7 +794,6 @@
  }
  }
 
- 
 /* SHEET SYNC INDICATOR BADGE */
  .sync-pill {
  display: inline-flex;
@@ -887,7 +885,6 @@
  background: var(--danger);
  }
 
- 
 /* LOCKED SET & EXCEL TRANSFER VERIFICATION */
  .set-card.locked-set {
  border: 2px solid #0f172a;
@@ -927,7 +924,6 @@
  gap: 8px;
  }
 
- 
 .master-chip-bar {
  display: flex;
  flex-wrap: wrap;
@@ -963,7 +959,6 @@
  align-items: center;
  gap: 3px;
  }
-
  </style>
 </head>
 <body>
@@ -973,7 +968,7 @@
  <div class="header-inner">
  <div class="header-top-row">
  <div class="brand">
- <div class="logo-badge">V3.18</div>
+ <div class="logo-badge">V3.19</div>
  <h1>PVD Stock Picker</h1>
  </div>
  <div class="header-actions">
@@ -1327,6 +1322,7 @@
  </div>
  </div>
  </div>
+
  <!-- MODAL: NEW / EDIT LOT -->
  <div id="lotModal" class="modal-backdrop hidden">
  <div class="modal-box">
@@ -1423,83 +1419,91 @@
  const DEFAULT_MASTERS = [];
 
  const DEFAULT_LOTS_TEMPLATE = [];
-// ==========================================
-// SISTEM BUNYI & GETARAN (HAPTIC & AUDIO)
-// ==========================================
-const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 
-function triggerFeedback(type) {
-  // 1. Aktifkan AudioContext jika disekat browser pada sentuhan pertama
-  if (audioCtx.state === 'suspended') {
-    audioCtx.resume();
-  }
+ // ==========================================
+ // SISTEM BUNYI & GETARAN (HAPTIC & AUDIO)
+ // ==========================================
+ let audioCtx = null;
 
-  // 2. Tetapan Getaran (Vibration API - Berfungsi pada Android Chrome / PWA)
-  if ("vibrate" in navigator) {
-    switch (type) {
-      case 'tick':
-        navigator.vibrate(35); // Getaran pendek 1x
-        break;
-      case 'untick':
-        navigator.vibrate(20); // Getaran halus
-        break;
-      case 'a7':
-        navigator.vibrate([40, 50, 60]); // Getaran 2x (buzz-buzz)
-        break;
-      case 'error':
-        navigator.vibrate(200); // Getaran panjang amaran
-        break;
-    }
-  }
+ function getAudioContext() {
+ if (!audioCtx) {
+ const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+ if (AudioContextClass) {
+ audioCtx = new AudioContextClass();
+ }
+ }
+ if (audioCtx && audioCtx.state === 'suspended') {
+ audioCtx.resume().catch(function() {});
+ }
+ return audioCtx;
+ }
 
-  // 3. Tetapan Bunyi Beep (Web Audio API - Tanpa fail MP3 luar)
-  try {
-    const osc = audioCtx.createOscillator();
-    const gainNode = audioCtx.createGain();
-    osc.connect(gainNode);
-    gainNode.connect(audioCtx.destination);
+ function triggerFeedback(type) {
+ // 1. Tetapan Getaran (Vibration API - Berfungsi pada Android Chrome / PWA)
+ if ("vibrate" in navigator) {
+ switch (type) {
+ case 'tick':
+ navigator.vibrate(35);
+ break;
+ case 'untick':
+ navigator.vibrate(20);
+ break;
+ case 'a7':
+ navigator.vibrate([40, 50, 60]);
+ break;
+ case 'error':
+ navigator.vibrate(200);
+ break;
+ }
+ }
 
-    const now = audioCtx.currentTime;
+ // 2. Tetapan Bunyi Beep (Web Audio API - Tanpa fail MP3 luar)
+ try {
+ const ctx = getAudioContext();
+ if (!ctx) return;
 
-    if (type === 'tick') {
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(650, now);
-      gainNode.gain.setValueAtTime(0.15, now); // Kelantangan sederhana (15%)
-      gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
-      osc.start(now);
-      osc.stop(now + 0.06);
-    } 
-    else if (type === 'untick') {
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(420, now);
-      gainNode.gain.setValueAtTime(0.12, now);
-      gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
-      osc.start(now);
-      osc.stop(now + 0.05);
-    } 
-    else if (type === 'a7') {
-      // Double beep menaik untuk A7
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(750, now);
-      osc.frequency.setValueAtTime(1050, now + 0.07);
-      gainNode.gain.setValueAtTime(0.2, now);
-      gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-      osc.start(now);
-      osc.stop(now + 0.16);
-    } 
-    else if (type === 'error') {
-      // Bunyi amaran rendah
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(200, now);
-      gainNode.gain.setValueAtTime(0.2, now);
-      gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-      osc.start(now);
-      osc.stop(now + 0.22);
-    }
-  } catch (e) {
-    console.log("Audio feedback tidak disokong:", e);
-  }
-}
+ const osc = ctx.createOscillator();
+ const gainNode = ctx.createGain();
+ osc.connect(gainNode);
+ gainNode.connect(ctx.destination);
+
+ const now = ctx.currentTime;
+
+ if (type === 'tick') {
+ osc.type = 'sine';
+ osc.frequency.setValueAtTime(650, now);
+ gainNode.gain.setValueAtTime(0.15, now);
+ gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+ osc.start(now);
+ osc.stop(now + 0.06);
+ } else if (type === 'untick') {
+ osc.type = 'sine';
+ osc.frequency.setValueAtTime(420, now);
+ gainNode.gain.setValueAtTime(0.12, now);
+ gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+ osc.start(now);
+ osc.stop(now + 0.05);
+ } else if (type === 'a7') {
+ osc.type = 'triangle';
+ osc.frequency.setValueAtTime(750, now);
+ osc.frequency.setValueAtTime(1050, now + 0.07);
+ gainNode.gain.setValueAtTime(0.2, now);
+ gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+ osc.start(now);
+ osc.stop(now + 0.16);
+ } else if (type === 'error') {
+ osc.type = 'sawtooth';
+ osc.frequency.setValueAtTime(200, now);
+ gainNode.gain.setValueAtTime(0.2, now);
+ gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+ osc.start(now);
+ osc.stop(now + 0.22);
+ }
+ } catch (e) {
+ console.log("Audio feedback tidak disokong:", e);
+ }
+ }
+
  function getTodayISO() {
  const d = new Date();
  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -1754,7 +1758,7 @@ function triggerFeedback(type) {
  applySyncIndicators(state.sheetUrl ? (state.lastSyncText ? 'synced' : 'ready') : 'offline', currentSyncDetail);
  }
 
-function showToast(msg, actionLabel, actionCallback) {
+ function showToast(msg, actionLabel, actionCallback) {
  const container = document.getElementById('toastContainer');
  const msgEl = document.getElementById('toastMsg');
  const btnEl = document.getElementById('toastActionBtn');
@@ -2017,19 +2021,21 @@ function showToast(msg, actionLabel, actionCallback) {
  console.error('Auto-sync gagal:', err);
  applySyncIndicators('error', lot.lotNo);
  });
-}
+ }
 
-function toggleSetPicked(setIdx) {
+ function toggleSetPicked(setIdx) {
  const lot = getActiveLot();
  if (!lot.sets) lot.sets = {};
  const prev = lot.sets[setIdx] || { picked: false, date: '', a7: [], locked: false };
  if (prev.locked) {
+ triggerFeedback('error');
  showToast('🔒 Set #' + String(setIdx).padStart(2, '0') + ' dikunci (sudah disalin ke Excel)', '🔓 Buka Kunci', function() {
  toggleLockSet(setIdx);
  });
  return;
  }
  const nowPicked = !prev.picked;
+ triggerFeedback(nowPicked ? 'tick' : 'untick');
  lot.sets[setIdx] = {
  picked: nowPicked,
  date: nowPicked ? (prev.date || getTodayISO()) : '',
@@ -2042,17 +2048,9 @@ function toggleSetPicked(setIdx) {
 
  const stats = getLotStats(lot);
  if (nowPicked && stats.isComplete) {
- const idx = state.lots.findIndex(function(l) { return l.id === lot.id; });
- const nextLot = state.lots.length > 1 ? state.lots[(idx + 1) % state.lots.length] : null;
- if (nextLot) {
  showToast('✓ Lot ' + lot.lotNo + ' Lengkap (40/40)!', '📄 Report A4', function() {
  openA4ReportModal(lot.id);
  });
- } else {
- showToast('✓ Lot ' + lot.lotNo + ' Lengkap (40/40)!', '📄 Report A4', function() {
- openA4ReportModal(lot.id);
- });
- }
  }
  }
 
@@ -2063,7 +2061,7 @@ function toggleSetPicked(setIdx) {
  const setData = (lot.sets && lot.sets[setIdx]) ? lot.sets[setIdx] : { picked: false, date: '', a7: [] };
  modalA7Temp = (setData.a7 || []).slice();
 
- const range = getSetRange(setIdx);
+ const range = getSetRange(setIdx, setData);
  document.getElementById('a7ModalTitle').textContent = 'Julat ' + range.label + ' (' + lot.lotNo + '-A7)';
  renderA7RollsGrid();
  document.getElementById('a7Modal').classList.remove('hidden');
@@ -2075,7 +2073,9 @@ function toggleSetPicked(setIdx) {
  }
 
  function renderA7RollsGrid() {
- const range = getSetRange(modalA7SetIdx);
+ const lot = getActiveLot();
+ const setData = (lot.sets && lot.sets[modalA7SetIdx]) ? lot.sets[modalA7SetIdx] : null;
+ const range = getSetRange(modalA7SetIdx, setData);
  const grid = document.getElementById('a7RollsGrid');
  grid.innerHTML = '';
 
@@ -2094,9 +2094,11 @@ function toggleSetPicked(setIdx) {
  btn.onclick = function() {
  if (selected) {
  modalA7Temp = modalA7Temp.filter(function(x) { return x !== r; });
+ triggerFeedback('untick');
  } else if (modalA7Temp.length < 2) {
  modalA7Temp.push(r);
  modalA7Temp.sort(function(a, b) { return a - b; });
+ triggerFeedback('a7');
  }
  renderA7RollsGrid();
  };
@@ -2106,19 +2108,23 @@ function toggleSetPicked(setIdx) {
 
  function clearA7ForCurrentSet() {
  modalA7Temp = [];
+ triggerFeedback('untick');
  renderA7RollsGrid();
  }
 
  function saveA7Selection() {
  const lot = getActiveLot();
  if (!lot.sets) lot.sets = {};
- const prev = lot.sets[modalA7SetIdx] || { picked: false, date: '', a7: [] };
+ const prev = lot.sets[modalA7SetIdx] || { picked: false, date: '', a7: [], locked: false };
  const autoPick = modalA7Temp.length > 0 ? true : prev.picked;
  lot.sets[modalA7SetIdx] = {
  picked: autoPick,
  date: autoPick ? (prev.date || getTodayISO()) : '',
- a7: modalA7Temp.slice()
+ a7: modalA7Temp.slice(),
+ locked: !!prev.locked,
+ customEndRoll: prev.customEndRoll
  };
+ triggerFeedback(modalA7Temp.length ? 'a7' : 'untick');
  saveState();
  closeA7Modal();
  renderGrid();
@@ -2131,7 +2137,7 @@ function toggleSetPicked(setIdx) {
  modalDateSetIdx = setIdx;
  const lot = getActiveLot();
  const setData = (lot.sets && lot.sets[setIdx]) ? lot.sets[setIdx] : { picked: true, date: getTodayISO(), a7: [] };
- const range = getSetRange(setIdx);
+ const range = getSetRange(setIdx, setData);
  document.getElementById('dateModalTitle').textContent = 'Tarikh Set ' + range.label;
  document.getElementById('dateModalInput').value = setData.date || getTodayISO();
  document.getElementById('dateModal').classList.remove('hidden');
@@ -2144,6 +2150,7 @@ function toggleSetPicked(setIdx) {
 
  function setTodayDateModal() {
  document.getElementById('dateModalInput').value = getTodayISO();
+ triggerFeedback('tick');
  }
 
  function saveDateModal() {
@@ -2151,8 +2158,15 @@ function toggleSetPicked(setIdx) {
  if (!val) return;
  const lot = getActiveLot();
  if (!lot.sets) lot.sets = {};
- const prev = lot.sets[modalDateSetIdx] || { picked: true, date: val, a7: [] };
- lot.sets[modalDateSetIdx] = { picked: true, date: val, a7: prev.a7 || [] };
+ const prev = lot.sets[modalDateSetIdx] || { picked: true, date: val, a7: [], locked: false };
+ lot.sets[modalDateSetIdx] = {
+ picked: true,
+ date: val,
+ a7: prev.a7 || [],
+ locked: !!prev.locked,
+ customEndRoll: prev.customEndRoll
+ };
+ triggerFeedback('tick');
  saveState();
  closeDateModal();
  renderGrid();
@@ -2169,6 +2183,7 @@ function toggleSetPicked(setIdx) {
  const setData = (lot.sets && lot.sets[setIdx]) ? lot.sets[setIdx] : { picked: false, date: '', a7: [] };
  const range = getSetRange(setIdx, setData);
 
+ triggerFeedback('a7');
  document.getElementById('rangeModalTitle').textContent = 'Set #' + String(setIdx).padStart(2, '0') + ' (' + lot.lotNo + ')';
  document.getElementById('rangeStartInput').value = String(range.defaultStart).padStart(3, '0');
  document.getElementById('rangeEndInput').min = range.defaultStart;
@@ -2199,6 +2214,7 @@ function toggleSetPicked(setIdx) {
  function resetRangeToDefault22() {
  if (!modalRangeSetIdx) return;
  document.getElementById('rangeEndInput').value = modalRangeSetIdx * 22;
+ triggerFeedback('tick');
  updateRangePreviewText();
  }
 
@@ -2210,6 +2226,7 @@ function toggleSetPicked(setIdx) {
  const defaultEnd = modalRangeSetIdx * 22;
  let endVal = parseInt(document.getElementById('rangeEndInput').value, 10);
  if (isNaN(endVal) || endVal < defaultStart || endVal > defaultEnd) {
+ triggerFeedback('error');
  showToast('Masukkan no. roll tamat antara ' + defaultStart + ' hingga ' + defaultEnd);
  return;
  }
@@ -2222,14 +2239,13 @@ function toggleSetPicked(setIdx) {
  locked: !!prev.locked,
  customEndRoll: nextCustomEnd
  };
+ triggerFeedback('tick');
  saveState();
  closeRangeModal();
  renderGrid();
  autoSyncActiveLotToSheet();
  showToast('Julat Set #' + String(modalRangeSetIdx).padStart(2, '0') + ' dikemas kini (' + (endVal - defaultStart + 1) + ' roll)');
  }
-
-
 
  /* ==================== LOT SWITCHING & MODALS ==================== */
  function switchRelativeLot(step, scrollTopAfter) {
@@ -2354,6 +2370,7 @@ function toggleSetPicked(setIdx) {
  const lengthVal = document.getElementById('lotModalLengthInput').value.trim();
  const locationVal = document.getElementById('lotModalLocationInput').value.trim().toUpperCase();
  if (!lotNo) {
+ triggerFeedback('error');
  showToast('Sila masukkan No. Lot');
  return;
  }
@@ -2377,6 +2394,7 @@ function toggleSetPicked(setIdx) {
  showToast('Lot baru ' + lotNo + ' ditambah');
  }
 
+ triggerFeedback('tick');
  saveState();
  syncLotMetaToSheet(getActiveLot());
  autoSyncActiveLotToSheet();
@@ -2638,7 +2656,7 @@ function toggleSetPicked(setIdx) {
  try {
  const backupPayload = {
  app: 'PVD Stock Picker',
- version: 'V1.6',
+ version: 'V3.19',
  exportedAt: new Date().toISOString(),
  data: state
  };
@@ -2658,16 +2676,16 @@ function toggleSetPicked(setIdx) {
  console.error(err);
  showToast('Gagal memuat turun backup');
  }
-}
+ }
 
-function triggerImportBackupJSON() {
+ function triggerImportBackupJSON() {
  const inp = document.getElementById('importBackupFileInput');
  if (!inp) return;
  inp.value = '';
  inp.click();
-}
+ }
 
-function handleImportBackupFile(event) {
+ function handleImportBackupFile(event) {
  const file = event && event.target && event.target.files && event.target.files[0];
  if (!file) return;
  const reader = new FileReader();
@@ -2705,9 +2723,9 @@ function handleImportBackupFile(event) {
  }
  };
  reader.readAsText(file);
-}
+ }
 
-function resetAllData() {
+ function resetAllData() {
  if (!confirm('Padam semua rekod Lot dan kembalikan ke data lalai?')) return;
  const keptUrl = state.sheetUrl || DEFAULT_SHEET_URL;
  state = createInitialState();
@@ -2874,6 +2892,7 @@ function resetAllData() {
  txt.innerHTML = '✓ <b>' + rows.length + ' baris</b> disalin untuk Lot <b>' + lotNos.join(', ') + '</b>. Sahkan data sudah masuk Excel OneDrive dan lock kotak set yang diambil?';
  panel.classList.remove('hidden');
  }
+ triggerFeedback('tick');
  showToast('✓ ' + rows.length + ' baris disalin! Paste di Lajur B Excel', '🔒 Lock Set', function() {
  confirmAndLockCopiedSets();
  });
@@ -2890,6 +2909,7 @@ function resetAllData() {
  return;
  }
  cur.locked = !cur.locked;
+ triggerFeedback('tick');
  saveState();
  if (currentTab === 'grid') renderGrid();
  autoSyncActiveLotToSheet();
@@ -2912,6 +2932,7 @@ function resetAllData() {
  }
  }
  });
+ triggerFeedback('tick');
  saveState();
  dismissCopyConfirmPanel();
  if (currentTab === 'grid') renderGrid();
@@ -2929,6 +2950,7 @@ function resetAllData() {
  count++;
  }
  }
+ if (count) triggerFeedback('tick');
  saveState();
  if (currentTab === 'grid') renderGrid();
  if (count) autoSyncActiveLotToSheet();

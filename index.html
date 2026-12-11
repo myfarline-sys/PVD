@@ -3048,7 +3048,7 @@
       if (panel) panel.classList.add('hidden');
     }
 
-    /* ==================== GOOGLE SHEETS SYNC (KONFLIK DIKAWAL) ==================== */
+     /* ==================== GOOGLE SHEETS SYNC (KONFLIK & AUTO-PRUNE DIKAWAL) ==================== */
     async function pullFromGoogleSheet(opts) {
       const isSilent = !!(opts && opts.silent);
       const url = (state.sheetUrl || (document.getElementById('sheetWebhookInput') && document.getElementById('sheetWebhookInput').value.trim()) || '');
@@ -3092,22 +3092,39 @@
           state.masters = Object.values(mergedByKey);
         }
 
-        if (Array.isArray(data.lots) && data.lots.length) {
+        let removedStaleCount = 0;
+        if (Array.isArray(data.lots)) {
           const deletedSet = new Set(Array.isArray(state.deletedLotNos) ? state.deletedLotNos : []);
+          const hasPendingLocalSync = !!(debounceSyncTimer || pendingSyncJob || isSyncWorkerRunning);
+          const remoteLotNosSet = new Set(
+            data.lots
+              .map(function(rl) { return String(rl.lotNo || '').trim().toUpperCase(); })
+              .filter(Boolean)
+          );
+
+          // Buang lot tempatan yang tiada lagi dalam Sheet secara automatik
+          if (!hasPendingLocalSync) {
+            const beforeCount = state.lots.length;
+            state.lots = state.lots.filter(function(localLot) {
+              const lNo = String(localLot.lotNo || '').trim().toUpperCase();
+              return !lNo || remoteLotNosSet.has(lNo);
+            });
+            removedStaleCount = beforeCount - state.lots.length;
+          }
+
           data.lots.forEach(function(remoteL) {
             const rLotNo = String(remoteL.lotNo || '').trim().toUpperCase();
-            if (isSilent && deletedSet.has(rLotNo)) return;
+            if (!rLotNo || (isSilent && deletedSet.has(rLotNo))) return;
             const matchedMaster = state.masters.find(function(m) {
               return m.article === remoteL.article && (!remoteL.itemMaster || m.itemMaster === remoteL.itemMaster);
             }) || state.masters.find(function(m) {
               return m.article === remoteL.article;
             }) || state.masters[0] || { id: '' };
 
-            const localIdx = state.lots.findIndex(function(l) { return l.lotNo === remoteL.lotNo; });
+            const localIdx = state.lots.findIndex(function(l) { return l.lotNo === rLotNo; });
             const existingLocalLot = localIdx !== -1 ? state.lots[localIdx] : null;
             const normalizedSets = {};
             const remoteSets = remoteL.sets || {};
-            const hasPendingLocalSync = !!(debounceSyncTimer || pendingSyncJob || isSyncWorkerRunning);
 
             for (let sIdx = 1; sIdx <= 40; sIdx++) {
               const k = String(sIdx);
@@ -3117,7 +3134,6 @@
               const isRemoteLocked = !!(rs && (rs.locked === true || String(rs.locked || '').trim() === '1' || String(rs.update || '').trim() === '1'));
               const remotePicked = !!(rs && (rs.picked || isRemoteLocked));
 
-              // Jika ada perubahan tempatan belum dihantar, hormati perubahan tempatan; jika tiada, ikuti status Sheet (termasuk suntingan/padam manual di Sheet)
               let finalPicked = remotePicked;
               let finalLocked = isRemoteLocked;
               if (hasPendingLocalSync && prevLocalSet) {
@@ -3147,8 +3163,8 @@
             }
 
             const mergedLot = {
-              id: (existingLocalLot && existingLocalLot.id) || remoteL.id || ('lot_' + remoteL.lotNo),
-              lotNo: remoteL.lotNo,
+              id: (existingLocalLot && existingLocalLot.id) || remoteL.id || ('lot_' + rLotNo),
+              lotNo: rLotNo,
               masterId: matchedMaster.id,
               length: (remoteL.length !== undefined && remoteL.length !== '') ? String(remoteL.length) : ((existingLocalLot && existingLocalLot.length) || ''),
               location: (remoteL.location !== undefined && remoteL.location !== '') ? String(remoteL.location) : ((existingLocalLot && existingLocalLot.location) || ''),
@@ -3165,6 +3181,8 @@
 
         if (state.lots.length && !state.lots.some(function(l) { return l.id === state.activeLotId; })) {
           state.activeLotId = state.lots[0].id;
+        } else if (!state.lots.length) {
+          state.activeLotId = '';
         }
 
         state.lastSyncText = new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' });
@@ -3174,7 +3192,11 @@
         if (currentTab === 'excel') renderExcelPreview();
         if (currentTab === 'master') renderMasterAndLots();
         applySyncIndicators('synced', 'Tarik Sheet');
-        if (!isSilent) showToast('✓ Diselaraskan dari Google Sheet');
+        if (!isSilent) {
+          showToast(removedStaleCount > 0
+            ? ('✓ Diselaraskan (' + removedStaleCount + ' lot lama dibuang)')
+            : '✓ Diselaraskan dari Google Sheet');
+        }
       } catch (err) {
         console.error(err);
         applySyncIndicators('error', 'Tarik Sheet');

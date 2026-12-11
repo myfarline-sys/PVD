@@ -393,159 +393,142 @@
       padding: 0 2px;
     }
 
-    .sets-grid {
+     .sets-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 10px;
     }
 
-    @media (min-width: 640px) {
-      .sets-grid { grid-template-columns: repeat(3, 1fr); }
-    }
-
-    @media (min-width: 900px) {
+    @media (min-width: 720px) {
       .sets-grid { grid-template-columns: repeat(4, 1fr); }
     }
 
     .set-card {
-      background: var(--surface);
+      background: #ffffff;
+      color: #0f172a;
       border: 1.5px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 10px;
+      border-radius: 16px;
+      padding: 11px;
       box-shadow: var(--shadow);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       gap: 8px;
-      transition: border-color 0.15s ease, transform 0.12s ease;
+      cursor: pointer;
+    }
+
+    body.dark .set-card {
+      background: var(--surface);
+      color: var(--text);
     }
 
     .set-card.picked {
-      border-color: var(--primary);
-      background: linear-gradient(to bottom, var(--primary-soft), var(--surface) 42%);
-    }
-
-    .set-card.has-a7 {
-      box-shadow: 0 0 0 1px rgba(217, 119, 6, 0.35), var(--shadow);
+      background: #059669;
+      border-color: #047857;
+      color: #ffffff;
     }
 
     .set-card-top {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
-      gap: 4px;
+      gap: 6px;
+    }
+
+    .set-num-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
     }
 
     .set-num {
-      font-size: 12px;
-      font-weight: 900;
+      font-size: 13px;
+      font-weight: 800;
       color: var(--muted);
     }
 
-    .set-card.picked .set-num { color: var(--primary); }
-
-    .date-mini-btn {
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-      border-radius: 7px;
-      padding: 2px 7px;
-      font-size: 10px;
-      font-weight: 700;
-      cursor: pointer;
+    .set-card.picked .set-num {
+      color: #ffffff;
     }
 
-    .date-mini-btn.has-date {
-      background: var(--accent-soft);
-      color: var(--accent);
-      border-color: rgba(2, 132, 199, 0.3);
+    .set-state-sub {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      color: var(--muted);
+    }
+
+    .set-card.picked .set-state-sub {
+      color: #d1fae5;
+    }
+
+    .set-top-right {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .set-card.picked .set-top-right {
+      color: #ecfdf5;
+    }
+
+    .date-mini-btn {
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(255, 255, 255, 0.16);
+      color: inherit;
+      border-radius: 7px;
+      padding: 2px 6px;
+      font-size: 10px;
+      font-weight: 800;
+      cursor: pointer;
     }
 
     .roll-range-btn {
       width: 100%;
-      border: 1.5px dashed var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-      border-radius: 10px;
-      padding: 9px 6px;
-      font-size: 14px;
+      border: none;
+      background: transparent;
+      color: inherit;
+      padding: 6px 2px;
+      font-size: 18px;
       font-weight: 900;
       cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 2px;
-    }
-
-    .roll-range-btn.picked {
-      border-style: solid;
-      border-color: var(--primary);
-      background: var(--primary);
-      color: #fff;
-    }
-
-    .roll-sub-tag {
-      font-size: 10px;
-      font-weight: 700;
-      opacity: 0.9;
+      text-align: center;
+      letter-spacing: 0.3px;
     }
 
     .a7-zone {
-      border-top: 1px dashed var(--border);
-      padding-top: 7px;
       display: flex;
       flex-direction: column;
       gap: 5px;
     }
 
-    .a7-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-      min-height: 20px;
-    }
-
-    .a7-chip {
-      background: var(--warn-soft);
-      color: var(--warn);
-      border: 1px solid rgba(217, 119, 6, 0.35);
-      border-radius: 6px;
-      padding: 1px 6px;
-      font-size: 10px;
-      font-weight: 800;
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-    }
-
-    .a7-chip button {
-      border: none;
-      background: none;
-      color: inherit;
-      font-weight: 900;
-      cursor: pointer;
-      padding: 0 1px;
-      font-size: 11px;
-      line-height: 1;
-    }
-
     .a7-add-btn {
       width: 100%;
       border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-      border-radius: 8px;
-      padding: 5px 8px;
+      background: #f1f5f9;
+      color: #334155;
+      border-radius: 10px;
+      padding: 7px 8px;
       font-size: 11px;
-      font-weight: 700;
+      font-weight: 800;
       cursor: pointer;
+      text-align: center;
     }
 
-    .a7-add-btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
+    .set-card.picked .a7-add-btn {
+      background: rgba(255, 255, 255, 0.22);
+      border-color: rgba(255, 255, 255, 0.28);
+      color: #ffffff;
     }
 
+    .a7-add-btn.has-a7-filled {
+      background: #f59e0b;
+      border-color: #d97706;
+      color: #ffffff;
+    }
     .grid-footer-actions {
       margin-top: 14px;
       display: flex;
@@ -1773,7 +1756,7 @@
       applySyncIndicators(currentSyncVisualState, currentSyncDetail);
     }
 
-    function renderGrid() {
+     function renderGrid() {
       renderActiveLotBanner();
       const lot = getActiveLot();
       const hasRealLot = !!(lot && lot.id);
@@ -1801,33 +1784,41 @@
         if (filterVal === 'UNPICKED' && s.picked) continue;
         if (filterVal === 'A7' && !a7List.length) continue;
 
-        const isPartial = bounds.endRoll < bounds.defaultEndRoll;
+        const rollCountInSet = bounds.endRoll - bounds.startRoll + 1;
         const rangeLabel = String(bounds.startRoll).padStart(3, '0') + '-' + String(bounds.endRoll).padStart(3, '0');
-        const dateLabel = s.date ? formatDateShort(s.date) : '📅';
+        const setCode = '#' + String(i).padStart(2, '0');
+        const subStatusText = s.picked
+          ? (s.locked ? '• LOCKED' : '• PICKED')
+          : '';
+        const rightMetaText = s.picked
+          ? (s.date ? ('📅 ' + formatDateShort(s.date)) : '')
+          : (rollCountInSet + ' roll');
 
-        let chipsHtml = '';
-        a7List.forEach(function(rNo) {
-          chipsHtml +=
-            '<span class="a7-chip mono">' +
-              String(rNo).padStart(3, '0') + '-A7' +
-              (hasRealLot ? ('<button type="button" onclick="event.stopPropagation(); removeA7FromSet(' + i + ', ' + rNo + ')" title="Buang A7">×</button>') : '') +
-            '</span>';
-        });
+        const a7BtnText = a7List.length
+          ? ('A7: ' + a7List.map(function(r) { return String(r).padStart(3, '0'); }).join(', '))
+          : '+ A7 (Max 2)';
 
         html +=
-          '<div class="set-card' + (s.picked ? ' picked' : '') + (a7List.length ? ' has-a7' : '') + '">' +
+          '<div class="set-card' + (s.picked ? ' picked' : '') + (a7List.length ? ' has-a7' : '') + '" ' +
+            (hasRealLot ? ('onclick="toggleSetPicked(' + i + ')"') : '') + '>' +
             '<div class="set-card-top">' +
-              '<span class="set-num">SET #' + i + '</span>' +
-              '<button type="button" class="date-mini-btn' + (s.date ? ' has-date' : '') + '" ' + (hasRealLot ? ('onclick="openDateModal(' + i + ')"') : 'disabled') + '>' + dateLabel + '</button>' +
+              '<div class="set-num-wrap">' +
+                '<span class="set-num">' + (s.picked ? ('✓ ' + setCode) : setCode) + '</span>' +
+                (subStatusText ? ('<span class="set-state-sub">' + subStatusText + '</span>') : '') +
+              '</div>' +
+              '<div class="set-top-right">' +
+                (s.picked && hasRealLot
+                  ? ('<button type="button" class="date-mini-btn" onclick="event.stopPropagation(); openDateModal(' + i + ')">' + (s.date ? ('📅 ' + formatDateShort(s.date)) : '📅') + '</button>')
+                  : ('<span>' + rightMetaText + '</span>')) +
+              '</div>' +
             '</div>' +
-            '<button type="button" class="roll-range-btn' + (s.picked ? ' picked' : '') + '" ' + (hasRealLot ? ('onclick="toggleSetPicked(' + i + ')"') : 'disabled') + '>' +
-              '<span class="mono">' + rangeLabel + '</span>' +
-              '<span class="roll-sub-tag">' + (s.picked ? ('✓ ' + (bounds.endRoll - bounds.startRoll + 1) + ' roll' + (isPartial ? ' • Partial' : '')) : (isPartial ? 'Partial' : 'Tap Ambil')) + '</span>' +
+            '<button type="button" class="roll-range-btn mono" ' + (hasRealLot ? '' : 'disabled') + '>' +
+              rangeLabel +
             '</button>' +
             '<div class="a7-zone">' +
-              '<div class="a7-chips">' + chipsHtml + '</div>' +
-              '<button type="button" class="a7-add-btn" ' + ((!hasRealLot || a7List.length >= 2) ? 'disabled' : ('onclick="openA7Modal(' + i + ')"')) + '>' +
-                (a7List.length >= 2 ? 'A7 Penuh (2/2)' : '+ A7 (Max 2)') +
+              '<button type="button" class="a7-add-btn' + (a7List.length ? ' has-a7-filled' : '') + '" ' +
+                (hasRealLot ? ('onclick="event.stopPropagation(); openA7Modal(' + i + ')"') : 'disabled') + '>' +
+                a7BtnText +
               '</button>' +
             '</div>' +
           '</div>';
@@ -1838,6 +1829,7 @@
       }
       container.innerHTML = html;
     }
+
 
     function toggleSetPicked(setIdx) {
       const lot = getActiveLot();

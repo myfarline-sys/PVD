@@ -1482,12 +1482,13 @@
       return p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0]) : isoStr;
     }
 
-    function createInitialState() {
+     function createInitialState() {
       return {
         darkMode: false,
         sheetUrl: DEFAULT_SHEET_URL,
         autoSyncSheet: true,
         lastSyncText: '',
+        pendingSyncLotNos: [],
         masters: [],
         lots: [],
         activeLotId: '',
@@ -1504,6 +1505,9 @@
       merged.lots = Array.isArray(parsed.lots) ? parsed.lots : [];
       merged.deletedLotNos = Array.isArray(parsed.deletedLotNos) ? parsed.deletedLotNos : [];
       merged.deletedMasterKeys = Array.isArray(parsed.deletedMasterKeys) ? parsed.deletedMasterKeys : [];
+      merged.pendingSyncLotNos = Array.isArray(parsed.pendingSyncLotNos)
+        ? Array.from(new Set(parsed.pendingSyncLotNos.map(function(x) { return String(x || '').trim().toUpperCase(); }).filter(Boolean)))
+        : [];
       merged.lots.forEach(function(pl) {
         if (merged.masters.length && !merged.masters.some(function(pm) { return pm.id === pl.masterId; })) {
           pl.masterId = merged.masters[0].id;
@@ -1520,22 +1524,111 @@
       return merged;
     }
 
-    function loadState() {
-      try {
-        let raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) {
-          for (let i = 0; i < LEGACY_STORAGE_KEYS.length; i++) {
-            const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEYS[i]);
-            if (legacyRaw) {
-              raw = legacyRaw;
-              break;
-            }
-          }
+    function hasPendingOfflineSync() {
+      return Array.isArray(state.pendingSyncLotNos) && state.pendingSyncLotNos.length > 0;
+    }
+
+    function markLotPendingSync(lotNo) {
+      const clean = String(lotNo || '').trim().toUpperCase();
+      if (!clean || clean === 'TIADA LOT') return;
+      if (!Array.isArray(state.pendingSyncLotNos)) state.pendingSyncLotNos = [];
+      if (state.pendingSyncLotNos.indexOf(clean) === -1) {
+        state.pendingSyncLotNos.push(clean);
+      }
+      saveState();
+    }
+
+    function clearLotPendingSync(lotNos) {
+      if (!Array.isArray(state.pendingSyncLotNos) || !state.pendingSyncLotNos.length) return;
+      const doneSet = new Set((lotNos || []).map(function(x) { return String(x || '').trim().toUpperCase(); }));
+      state.pendingSyncLotNos = state.pendingSyncLotNos.filter(function(x) { return !doneSet.has(x); });
+      saveState();
+    }
+
+    function applySyncIndicators(visualState, detailText) {
+      if (visualState) currentSyncVisualState = visualState;
+      if (typeof detailText === 'string') currentSyncDetail = detailText;
+
+      const pill = document.getElementById('headerSyncBadge');
+      const pillText = document.getElementById('headerSyncBadgeText');
+      const banner = document.getElementById('gridSyncBanner');
+      const bannerText = document.getElementById('gridSyncBannerText');
+      const timeText = document.getElementById('gridSyncTimeText');
+      const bannerBtn = document.getElementById('btnGridBannerSync');
+
+      const hasUrl = !!(state.sheetUrl && state.sheetUrl.trim());
+      const isOnline = (typeof navigator === 'undefined') ? true : (navigator.onLine !== false);
+      const hasPending = hasPendingOfflineSync();
+
+      let effectiveState = !hasUrl ? 'offline' : (currentSyncVisualState || (state.lastSyncText ? 'synced' : 'ready'));
+      if (hasUrl && effectiveState !== 'syncing' && (!isOnline || hasPending)) {
+        effectiveState = 'error';
+      }
+
+      if (pill) {
+        pill.classList.remove('synced', 'syncing', 'error');
+        if (effectiveState === 'synced') pill.classList.add('synced');
+        if (effectiveState === 'syncing') pill.classList.add('syncing');
+        if (effectiveState === 'error') pill.classList.add('error');
+      }
+
+      if (pillText) {
+        if (!hasUrl) {
+          pillText.textContent = 'Offline';
+        } else if (effectiveState === 'syncing') {
+          pillText.textContent = 'Syncing...';
+        } else if (!isOnline && hasPending) {
+          pillText.textContent = 'Tiada Net • Perlu Sync (' + state.pendingSyncLotNos.length + ')';
+        } else if (!isOnline) {
+          pillText.textContent = 'Tiada Internet';
+        } else if (hasPending) {
+          pillText.textContent = '⚠️ Perlu Sync di Pejabat (' + state.pendingSyncLotNos.join(', ') + ')';
+        } else if (effectiveState === 'error') {
+          pillText.textContent = 'Sync Gagal';
+        } else if (effectiveState === 'synced') {
+          pillText.textContent = state.lastSyncText ? ('Sheet Sync ✓ • ' + state.lastSyncText) : 'Sheet Sync ✓';
+        } else {
+          pillText.textContent = 'Sheet Sedia';
         }
-        if (!raw) return createInitialState();
-        return normalizeLoadedState(JSON.parse(raw));
-      } catch (e) {
-        return createInitialState();
+      }
+
+      if (banner) {
+        banner.classList.remove('synced', 'syncing', 'error');
+        if (effectiveState === 'synced') banner.classList.add('synced');
+        if (effectiveState === 'syncing') banner.classList.add('syncing');
+        if (effectiveState === 'error') banner.classList.add('error');
+      }
+
+      if (bannerText) {
+        if (!hasUrl) {
+          bannerText.textContent = '☁️ Google Sheet: Mod Offline (Tetapkan URL di Master & Lot)';
+        } else if (effectiveState === 'syncing') {
+          bannerText.textContent = '☁️ Google Sheet: Sedang menyelaraskan data...';
+        } else if (!isOnline && hasPending) {
+          bannerText.textContent = '📵 Tiada internet (PVD): ' + state.pendingSyncLotNos.join(', ') + ' disimpan lokal — sync di Wi-Fi pejabat!';
+        } else if (!isOnline) {
+          bannerText.textContent = '📵 Tiada internet buat masa ini — rekod disimpan secara lokal di telefon';
+        } else if (hasPending) {
+          bannerText.textContent = '⚠️ Data belum dihantar ke Sheet (' + state.pendingSyncLotNos.join(', ') + ') — tekan Sync sekarang!';
+        } else if (effectiveState === 'error') {
+          bannerText.textContent = '☁️ Google Sheet: Gagal sync — tekan Sync apabila sambungan sedia';
+        } else if (effectiveState === 'synced') {
+          bannerText.textContent = '☁️ Google Sheet: Sync dengan data Sheet' + (currentSyncDetail ? ' (' + currentSyncDetail + ')' : '');
+        } else {
+          bannerText.textContent = '☁️ Google Sheet: Disambungkan (' + (state.autoSyncSheet ? 'Auto-Sync Debounce' : 'Mod Manual') + ')';
+        }
+      }
+
+      if (bannerBtn && !bannerBtn.disabled) {
+        bannerBtn.textContent = hasPending ? '⚠️ Sync Sekarang' : '☁️ Sync';
+      }
+
+      if (timeText) {
+        if (hasPending) {
+          timeText.textContent = 'Menunggu sync: ' + state.pendingSyncLotNos.join(', ');
+        } else {
+          timeText.textContent = state.lastSyncText ? ('Sync ' + state.lastSyncText) : (hasUrl ? 'Sedia' : 'Lokal');
+        }
       }
     }
 
@@ -1813,7 +1906,7 @@
       return { payload: payload, targetLotNos: targetLotNos, logRowsCount: logRows.length };
     }
 
-    async function drainSyncQueue() {
+async function drainSyncQueue() {
       if (isSyncWorkerRunning) return;
       isSyncWorkerRunning = true;
       try {
@@ -1821,7 +1914,15 @@
           const job = pendingSyncJob;
           pendingSyncJob = null;
           const url = (state.sheetUrl || '').trim();
+          const jobLots = (job.payload && Array.isArray(job.payload.targetLotNos)) ? job.payload.targetLotNos : [];
+
           if (!url) continue;
+
+          if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+            jobLots.forEach(markLotPendingSync);
+            applySyncIndicators('error', job.label || '');
+            continue;
+          }
 
           applySyncIndicators('syncing', job.label || '');
           try {
@@ -1831,6 +1932,7 @@
               headers: { 'Content-Type': 'text/plain;charset=utf-8' },
               body: JSON.stringify(job.payload)
             });
+            clearLotPendingSync(jobLots);
             state.lastSyncText = new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' });
             saveState();
             applySyncIndicators('synced', job.detail || job.label || '');
@@ -1840,6 +1942,7 @@
             }
           } catch (err) {
             console.error('Sync gagal:', err);
+            jobLots.forEach(markLotPendingSync);
             applySyncIndicators('error', job.label || '');
             if (typeof job.onError === 'function') {
               job.onError(err);
@@ -1851,49 +1954,45 @@
       }
     }
 
-    function enqueueSheetPost(job) {
-      const url = (state.sheetUrl || '').trim();
-      if (!url) return Promise.resolve(false);
-      return new Promise(function(resolve, reject) {
-        // Gabungkan kerja tertangguh jika belum bermula, atau rantai selepas kerja semasa
-        const wrappedJob = Object.assign({}, job, {
-          onSuccess: function() {
-            if (typeof job.onSuccess === 'function') job.onSuccess();
-            resolve(true);
-          },
-          onError: function(err) {
-            if (typeof job.onError === 'function') job.onError(err);
-            reject(err);
-          }
-        });
-        if (!isSyncWorkerRunning) {
-          pendingSyncJob = wrappedJob;
-        } else {
-          // Simpan snapshot terbaharu untuk pusingan seterusnya
-          pendingSyncJob = wrappedJob;
-        }
-        drainSyncQueue();
-      });
-    }
-
     function scheduleDebouncedActiveLotSync() {
+      const lot = getActiveLot();
+      if (lot && lot.lotNo && lot.lotNo !== 'TIADA LOT') {
+        markLotPendingSync(lot.lotNo);
+      }
+      applySyncIndicators('error', lot.lotNo || '');
+
       if (!state.sheetUrl || !state.autoSyncSheet) return;
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+
       clearTimeout(debounceSyncTimer);
       applySyncIndicators('syncing', 'Menunggu...');
       debounceSyncTimer = setTimeout(function() {
-        const lot = getActiveLot();
-        const built = buildPayloadForLots([lot], true);
+        const active = getActiveLot();
+        const built = buildPayloadForLots([active], true);
         if (!built.targetLotNos.length) {
           applySyncIndicators('ready', '');
           return;
         }
         enqueueSheetPost({
           payload: built.payload,
-          label: lot.lotNo,
-          detail: lot.lotNo + ' • ' + built.logRowsCount + ' baris'
+          label: active.lotNo,
+          detail: active.lotNo + ' • ' + built.logRowsCount + ' baris'
         }).catch(function() {});
       }, SYNC_DEBOUNCE_MS);
     }
+
+    window.addEventListener('offline', function() {
+      applySyncIndicators('error', 'Offline');
+    });
+
+    window.addEventListener('online', function() {
+      applySyncIndicators('ready', 'Internet kembali');
+      if (hasPendingOfflineSync() && state.sheetUrl) {
+        showToast('📶 Internet kembali aktif! Tekan ⚠️ Sync Sekarang untuk hantar rekod tertangguh.', '☁️ Sync', function() {
+          flushActiveLotSyncNow();
+        });
+      }
+    });
 
     function flushActiveLotSyncNow(toastPrefix) {
       clearTimeout(debounceSyncTimer);

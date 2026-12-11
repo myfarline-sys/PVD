@@ -1885,12 +1885,18 @@
     }
  
 
-    function toggleSetPicked(setIdx) {
+   function toggleSetPicked(setIdx) {
       const lot = getActiveLot();
       if (!lot || !lot.id) return;
       const k = String(setIdx);
       const s = lot.sets[k];
       if (!s) return;
+
+      if (s.picked && s.locked) {
+        triggerFeedback('error');
+        showToast('🔒 Set #' + setIdx + ' berkunci (LOCKED). Buka kunci dahulu sebelum nyah-tanda.');
+        return;
+      }
 
       const wasComplete = getLotStats(lot).isComplete;
       s.picked = !s.picked;
@@ -1913,6 +1919,7 @@
         });
       }
     }
+ 
 
     function openDateModal(setIdx) {
       const lot = getActiveLot();

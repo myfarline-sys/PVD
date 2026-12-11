@@ -1169,7 +1169,7 @@
         <div class="section-desc">Tetapkan Web App URL Google Apps Script dan kawalan *auto-sync*.</div>
         <div class="form-field" style="margin-bottom:10px;">
           <label for="sheetWebhookInput">Google Apps Script Web App URL</label>
-          <input type="url" id="https://script.google.com/macros/s/AKfycbwEd-7Hf7W7uDcB2hv5kr4lvhBGkbVcYzmHChbA3uUaIusVdfecxe0t5nFxozP3hwK_UQ/exec" class="input-control mono" placeholder="https://script.google.com/macros/s/.../exec" onchange="updateSheetUrlFromInput()" />
+          <input type="url" id="sheetWebhookInput" class="input-control mono" placeholder="https://script.google.com/macros/s/.../exec" onchange="updateSheetUrlFromInput()" />
         </div>
         <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
           <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; cursor:pointer;">
@@ -1355,7 +1355,7 @@
 
   <script>
     const STORAGE_KEY = 'pvd_stock_picker_v320_state';
-    const DEFAULT_SHEET_URL = '';
+    const DEFAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwEd-7Hf7W7uDcB2hv5kr4lvhBGkbVcYzmHChbA3uUaIusVdfecxe0t5nFxozP3hwK_UQ/exec';
     const SYNC_DEBOUNCE_MS = 350;
 
     let debounceSyncTimer = null;

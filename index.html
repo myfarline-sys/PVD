@@ -1423,7 +1423,83 @@
  const DEFAULT_MASTERS = [];
 
  const DEFAULT_LOTS_TEMPLATE = [];
+// ==========================================
+// SISTEM BUNYI & GETARAN (HAPTIC & AUDIO)
+// ==========================================
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 
+function triggerFeedback(type) {
+  // 1. Aktifkan AudioContext jika disekat browser pada sentuhan pertama
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+
+  // 2. Tetapan Getaran (Vibration API - Berfungsi pada Android Chrome / PWA)
+  if ("vibrate" in navigator) {
+    switch (type) {
+      case 'tick':
+        navigator.vibrate(35); // Getaran pendek 1x
+        break;
+      case 'untick':
+        navigator.vibrate(20); // Getaran halus
+        break;
+      case 'a7':
+        navigator.vibrate([40, 50, 60]); // Getaran 2x (buzz-buzz)
+        break;
+      case 'error':
+        navigator.vibrate(200); // Getaran panjang amaran
+        break;
+    }
+  }
+
+  // 3. Tetapan Bunyi Beep (Web Audio API - Tanpa fail MP3 luar)
+  try {
+    const osc = audioCtx.createOscillator();
+    const gainNode = audioCtx.createGain();
+    osc.connect(gainNode);
+    gainNode.connect(audioCtx.destination);
+
+    const now = audioCtx.currentTime;
+
+    if (type === 'tick') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(650, now);
+      gainNode.gain.setValueAtTime(0.15, now); // Kelantangan sederhana (15%)
+      gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+      osc.start(now);
+      osc.stop(now + 0.06);
+    } 
+    else if (type === 'untick') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(420, now);
+      gainNode.gain.setValueAtTime(0.12, now);
+      gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+      osc.start(now);
+      osc.stop(now + 0.05);
+    } 
+    else if (type === 'a7') {
+      // Double beep menaik untuk A7
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(750, now);
+      osc.frequency.setValueAtTime(1050, now + 0.07);
+      gainNode.gain.setValueAtTime(0.2, now);
+      gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      osc.start(now);
+      osc.stop(now + 0.16);
+    } 
+    else if (type === 'error') {
+      // Bunyi amaran rendah
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(200, now);
+      gainNode.gain.setValueAtTime(0.2, now);
+      gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.start(now);
+      osc.stop(now + 0.22);
+    }
+  } catch (e) {
+    console.log("Audio feedback tidak disokong:", e);
+  }
+}
  function getTodayISO() {
  const d = new Date();
  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');

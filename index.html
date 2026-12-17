@@ -1,3 +1,887 @@
+
+Gemini
+New chat
+Library
+Images
+Scheduled
+Customise
+
+More
+New notebook
+Logistics Rekod
+Rekod Kesihatan & Ujian Darah
+Simulasi Susunan Kontena
+3D Container Loading
+Versi PC Lagu-Log
+Cadangan UI/UX Logistik
+myHutang
+PVD Stock Picker
+V7 Logistics Toolbox
+Ubah Data Google Sheet
+PS5 Pro Q&A
+Panduan Barang Masakkan
+Penghakiman Cukai Ingkar Kehadiran: Tindakan Segera
+Analisis Data
+Kalori Makanan
+Wi-fi Deco
+Semak kesalahan code dan buat penambahbaikan supaya apps berfungsi untuk jangkamasa lama dengan pena
+Punca Web App Crash
+Pindah Lokasi Fail Google Drive
+N&NW Checker NEW
+Gabungan Tab Excel
+137 m² to ft²
+Huawei D3 vs Galaxy Watch 7
+Makna Tanda Roll
+System apps pvd picker yg sy buat adalah untuk memudahkan checking lot n no roll setiap input setiap
+Perbincangan Filem Polong
+Generasi Kelahiran 1980–1982
+Logistics Icon Design
+Prompt Icon LogTools
+Pencerahan Notis Fail
+Ruang Peribadi Fazleen
+Masalah Pemegang Tefal
+Logistics Toolbox Desktop V1.34 – Logistics Senawang VERSION: V1.34 AUTHOR: myfarline (Since 202
+Lock Sheet Benarkan Refresh
+Pemilihan Resolusi Skrin
+Gemini Agent Features
+Untitled
+Fungsi Port HDMI
+Kawalan Akses Google Sheet
+Fungsi Google Antigravity
+Isi Borang PDF
+Akses OneDrive Syarikat
+Projek Web Preloved
+AI: Telefon vs PC
+Fungsi Google Keep
+Identiti Jenama Myfarline
+Perbandingan Kos Aplikasi
+Asing UI Peranti
+Live TikTok Dua Telefon
+Fungsi Skill Gemini
+Had Repository GitHub
+PVD Stock Picker V3.19
+Istilah Penjual Bundle
+Tukar Ikon Telefon
+Pemilihan Model HTML
+Sunting Ikon Terpilih
+PVD Apps
+Pindah Dan Padam Baris
+Penggunaan Copilot M365
+Arkib Data Excel
+Draf Buku Manual
+Calon SPM 2026
+Cara Masukkan Telegram Bot ke Group
+Keselamatan Token Telegram
+Conversation with Gemini
+Semak kesalahan code dan buat penambahbaikan supaya apps berfungsi untuk jangkamasa lama dengan penambahan data. Simpan fail .html pada google drive saya
+
+Fail HTML baharu yang telah ditambah baik siap dijana dan disimpan ke Google Drive anda:
+
+HTML icon
+PVD_V3_21
+ HTML 
+Pautan Google Drive: PVD_V3_21.html
+
+1. Kesalahan Kritikal Yang Dikesan (V3.20)
+Kehilangan Data Dalam Giliran Sync (pendingSyncJob): Kod lama hanya menyimpan satu pemboleh ubah pendingSyncJob. Jika pengguna menukar lot dengan cepat, mengarkib lot, atau mengemas kini Master Item semasa sync sebelumnya masih berjalan, kerja sync sebelumnya ditindih dan hilang terus tanpa dihantar ke Google Sheet.   
+PVD_V3_20.html
+
+Risiko Master_Item Terpadam Kosong: Aplikasi menghantar allMasters pada setiap kali kotak set ditekan (buildPayloadForLots([lot], true)), manakala Code.gs pula terus menjalankan masterItemSh.clearContents() sebelum menulis semula. Jika peranti baharu membuka aplikasi ketika senarai Master belum siap ditarik, helaian Master_Item di Google Sheet berisiko dipadam sepenuhnya.   
+Code.gs
++ 1
+
+Duplikasi Baris Apabila Julat Roll (Partial Roll) Diubah: Dalam Code.gs, kunci unik baris set biasa (SET) turut memasukkan rollKey (001-022). Jika set yang telah dikunci diubah kepada partial roll (cth: 001-018), kunci baharu tidak sepadan dengan baris lama lalu mencipta dua baris serentak untuk set yang sama.   
+Code.gs
+
+Buka Kunci (Unlock) Tidak Berkesan di Google Sheet: Code.gs mengekalkan existingUpdate === '1' secara paksa walaupun pengguna sudah menekan 🔓 Buka Kunci dalam aplikasi. Akibatnya, set yang dibuka kunci dan dinyah-tanda akan muncul semula selepas pullFromGoogleSheet().   
+Code.gs
++ 1
+
+Tukar Nama Lot (Edit Lot) Meninggalkan Lot Hantu: Menukar Lot_No dalam modal edit hanya menghantar nombor lot baharu tanpa memadam atau menamakan semula nombor lot lama di Master_Lot dan Log_PVD. Selain itu, tiada semakan halang pertindihan Lot_No yang sama.   
+Code.gs
++ 1
+
+Mod no-cors & Tiada Timeout Pada fetch(): Penghantaran POST menggunakan mode: 'no-cors' menyebabkan ralat pelayan (cth: Sheet sedang sibuk) disorok dan dipaparkan sebagai Sync ✓. Tiada AbortController timeout juga boleh menyebabkan butang sync tergantung lama apabila liputan internet gudang lemah.   
+PVD_V3_20.html
+
+Pembaziran Storan localStorage & Risiko Ralat Lajur Arkib: Setiap pullFromGoogleSheet() mencipta kesemua 40 objek set kosong bagi setiap lot walaupun belum diambil, menyebabkan saiz localStorage membengkak pantas. Di bahagian backend pula, archivedMasterRows tidak diseragamkan jumlah lajurnya sebelum setValues(), dan mesej Telegram tidak dipecahkan jika melebihi had 4,096 aksara.   
+PVD_V3_20.html
++ 1
+
+Pepijat Kecil UI & Tarikh: Tiada escapeHtml() pada paparan data, modal A7/Tarikh/Julat masih boleh dibuka pada set yang sudah dikunci (locked) atau ketika tiada lot aktif, tarikh ISO bertimestamp (T00:00:00Z) boleh merosakkan split('-') dalam Code.gs, dan sentuhan tatalan (scroll) di telefon mudah mencetuskan long-press modal julat secara tidak sengaja.   
+Code.gs
++ 1
+
+2. Penambahbaikan Jangka Masa Panjang (V3.21)
+Giliran Sync Offline Kekal (Persistent FIFO Queue): Semua perubahan disimpan dalam state.syncQueue di localStorage mengikut jenis kerja (lot_sync, lot_rename, lot_archive, master_sync). Perubahan pada lot berbeza tidak akan saling menindih, disambung automatik apabila internet pulih (online event), dan ditangani dengan exponential backoff serta timeout 20 saat.
+
+Debounce 1.2 Saat & Pengurangan Beban Apps Script: Debounce dinaikkan daripada 350ms ke 1200ms (per lot) dan allMasters tidak lagi dihantar pada setiap ketikan set biasa—mengurangkan pertembungan LockService apabila ramai ahli pasukan mengemas kini serentak.
+
+Pemadatan Data Storan (compactLotSets): Hanya set yang aktif (diambil, ada A7, atau partial roll) disimpan dalam localStorage, menjimatkan 70%–90% ruang memori untuk penggunaan berbulan-bulan/bertahun-tahun.
+
+Panel Kesihatan Data & Carian Skala Besar: Ditambah kotak carian dan tapisan status pada Senarai Lot Aktif, Modal Tukar Lot, dan Master Item, serta paparan saiz storan telefon (KB), bilangan kerja tertunda, dan jumlah baris aktif/arkib di Google Sheet (dengan amaran proaktif jika Log_PVD melebihi 2,500 baris).
+
+Auto-Rollover Helaian Arkib (Code.gs): Jika Archive_Log_PVD suatu hari nanti melebihi 35,000 baris, skrip akan mencipta helaian baharu secara automatik (cth: Archive_Log_PVD_2027) supaya Google Sheets kekal laju dan tidak pernah mencecah had sel.
+
+Sokongan Penuh renameLot, unlockedSetKeys, & Laporan A4 Dinamik: Pertukaran nama lot dikemas kini secara atomik di Master_Lot dan Log_PVD (termasuk -A7), buka kunci diselaraskan tepat ke lajur Update, dan jumlah maksimum roll di Grid serta Laporan A4 dikira secara dinamik (termasuk paparan Lenght & Location).
+
+3. Kod Code.gs (V3.21) — Sedia Untuk Apps Script
+Gantikan keseluruhan kod dalam Google Apps Script anda dengan kod di bawah (telah dibersihkan daripada aksara ruang khas non-breaking space dan diselaraskan 100% dengan PVD_V3_21.html):
+
+JavaScript
+const SS = SpreadsheetApp.getActiveSpreadsheet();
+const APP_SCRIPT_VERSION = 'V3.21';
+
+const MASTER_ITEM_SHEET_NAME = 'Master_Item';
+const MASTER_SHEET_NAME = 'Master_Lot';
+const LOG_SHEET_NAME = 'Log_PVD';
+const ARCHIVE_MASTER_NAME = 'Archive_Master_Lot';
+const ARCHIVE_LOG_NAME = 'Archive_Log_PVD';
+const MAX_ARCHIVE_ROWS_PER_SHEET = 35000;
+
+// =========================================================================
+// TETAPAN NOTIFIKASI TELEGRAM & EMAIL (ISI DI DALAM TANDA PETIKAN '...')
+// =========================================================================
+const TELEGRAM_BOT_TOKEN = '9090010076:AAG6xLcvixsE045yx28Euset_m9SjjxtnPE';
+const TELEGRAM_CHAT_ID = '-1006060417045';
+const NOTIFY_EMAILS = 'senawanglogistics@gmail.com,myalldevice82@gmail.com';
+// =========================================================================
+
+const MASTER_ITEM_HEADERS = ['Master_ID', 'Article', 'Item_Master', 'Description'];
+const MASTER_LOT_HEADERS = ['Lot_ID', 'Lot_No', 'Article', 'Item_Master', 'Description', 'Lenght', 'Location'];
+const LOG_HEADERS = ['Date', 'Article', 'Item_Master', 'Description', 'Lot_No', 'Roll_No', 'Pallet', 'Set_Idx', 'Update', 'Lenght', 'Location'];
+
+function getOrCreateSheet(name, headers) {
+  let sh = SS.getSheetByName(name);
+  if (!sh) {
+    sh = SS.insertSheet(name);
+    sh.getRange(1, 1, 1, headers.length).setValues([headers]);
+  } else if (sh.getLastRow() === 0) {
+    sh.getRange(1, 1, 1, headers.length).setValues([headers]);
+  }
+  return sh;
+}
+
+// Auto-rollover helaian arkib apabila mencecah had baris supaya prestasi kekal pantas bertahun-tahun
+function getWritableArchiveSheet(baseName, headers, incomingCount) {
+  let targetSh = getOrCreateSheet(baseName, headers);
+  if (targetSh.getLastRow() + incomingCount <= MAX_ARCHIVE_ROWS_PER_SHEET) {
+    return targetSh;
+  }
+
+  const year = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy');
+  let suffixIdx = 1;
+  while (suffixIdx <= 50) {
+    const candidateName = suffixIdx === 1
+      ? (baseName + '_' + year)
+      : (baseName + '_' + year + '_' + suffixIdx);
+    const candidateSh = getOrCreateSheet(candidateName, headers);
+    if (candidateSh.getLastRow() + incomingCount <= MAX_ARCHIVE_ROWS_PER_SHEET) {
+      return candidateSh;
+    }
+    suffixIdx++;
+  }
+  return targetSh;
+}
+
+function padRow(row, width) {
+  const out = Array.isArray(row) ? row.slice(0, width) : [];
+  while (out.length < width) out.push('');
+  return out;
+}
+
+function safeOverwriteSheet(sh, rows, width, existingRowCount) {
+  const normalizedRows = rows.map(function(r) { return padRow(r, width); });
+  if (normalizedRows.length > 0) {
+    sh.getRange(1, 1, normalizedRows.length, width).setValues(normalizedRows);
+  }
+  const prevRows = Math.max(existingRowCount || 0, sh.getLastRow());
+  if (prevRows > normalizedRows.length) {
+    sh.getRange(normalizedRows.length + 1, 1, prevRows - normalizedRows.length, width).clearContent();
+  }
+}
+
+function normalizeBaseLotNo(rawLotNo) {
+  return String(rawLotNo || '').trim().toUpperCase().replace(/-A7$/i, '');
+}
+
+function normalizeRollKey(rawRoll) {
+  const s = String(rawRoll || '').trim();
+  if (/^\d+$/.test(s)) {
+    return String(parseInt(s, 10));
+  }
+  return s.toUpperCase();
+}
+
+function stripTimeSuffix(str) {
+  return String(str || '').trim().split('T')[0].split(' ')[0];
+}
+
+function toDisplayDateDDMMYYYY(rawDate) {
+  if (!rawDate) return '';
+  if (rawDate instanceof Date && !isNaN(rawDate.getTime())) {
+    return Utilities.formatDate(rawDate, Session.getScriptTimeZone(), 'dd/MM/yyyy');
+  }
+  const str = stripTimeSuffix(rawDate);
+  if (!str) return '';
+
+  if (str.indexOf('-') !== -1) {
+    const p = str.split('-');
+    if (p.length === 3 && p[0].length === 4) {
+      return p[2].padStart(2, '0') + '/' + p[1].padStart(2, '0') + '/' + p[0];
+    }
+  }
+
+  if (str.indexOf('/') !== -1) {
+    const p = str.split('/');
+    if (p.length === 3 && p[2].length === 4) {
+      return p[0].padStart(2, '0') + '/' + p[1].padStart(2, '0') + '/' + p[2];
+    }
+  }
+
+  return str;
+}
+
+function toAppDateISO(rawDate) {
+  if (!rawDate) return '';
+  if (rawDate instanceof Date && !isNaN(rawDate.getTime())) {
+    return Utilities.formatDate(rawDate, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  }
+  const str = stripTimeSuffix(rawDate);
+  if (!str) return '';
+
+  if (str.indexOf('/') !== -1) {
+    const p = str.split('/');
+    if (p.length === 3 && p[2].length === 4) {
+      return p[2] + '-' + p[1].padStart(2, '0') + '-' + p[0].padStart(2, '0');
+    }
+  }
+
+  if (str.indexOf('-') !== -1) {
+    const p = str.split('-');
+    if (p.length === 3 && p[0].length === 4) {
+      return p[0] + '-' + p[1].padStart(2, '0') + '-' + p[2].padStart(2, '0');
+    }
+  }
+
+  return str;
+}
+
+function calculateRollsFromRangeStr(rollStr) {
+  const parts = String(rollStr || '').trim().split('-');
+  if (parts.length === 2) {
+    const start = parseInt(parts[0].trim(), 10);
+    const end = parseInt(parts[1].trim(), 10);
+    if (!isNaN(start) && !isNaN(end) && end >= start) {
+      return end - start + 1;
+    }
+  }
+  return 0;
+}
+
+function jsonResponse(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function getSheetStatsSummary() {
+  const masterItemSh = SS.getSheetByName(MASTER_ITEM_SHEET_NAME);
+  const masterSh = SS.getSheetByName(MASTER_SHEET_NAME);
+  const logSh = SS.getSheetByName(LOG_SHEET_NAME);
+  const archLogSh = SS.getSheetByName(ARCHIVE_LOG_NAME);
+
+  return {
+    masterItemsCount: masterItemSh ? Math.max(0, masterItemSh.getLastRow() - 1) : 0,
+    activeLotsCount: masterSh ? Math.max(0, masterSh.getLastRow() - 1) : 0,
+    activeLogRows: logSh ? Math.max(0, logSh.getLastRow() - 1) : 0,
+    archiveLogRows: archLogSh ? Math.max(0, archLogSh.getLastRow() - 1) : 0
+  };
+}
+
+function sendTelegramChunked(text) {
+  if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_CHAT_ID || !text) return;
+  const maxLen = 3800;
+  const chunks = [];
+  let remaining = String(text);
+
+  while (remaining.length > maxLen) {
+    let splitAt = remaining.lastIndexOf('\n', maxLen);
+    if (splitAt < 1000) splitAt = maxLen;
+    chunks.push(remaining.slice(0, splitAt));
+    remaining = remaining.slice(splitAt).replace(/^\n+/, '');
+  }
+  if (remaining) chunks.push(remaining);
+
+  const tgUrl = 'https://api.telegram.org/bot' + TELEGRAM_BOT_TOKEN + '/sendMessage';
+  chunks.forEach(function(chunk) {
+    try {
+      const tgRes = UrlFetchApp.fetch(tgUrl, {
+        method: 'post',
+        contentType: 'application/json',
+        payload: JSON.stringify({
+          chat_id: TELEGRAM_CHAT_ID,
+          text: chunk
+        }),
+        muteHttpExceptions: true
+      });
+      Logger.log('Telegram HTTP ' + tgRes.getResponseCode() + ': ' + tgRes.getContentText());
+    } catch (tgErr) {
+      Logger.log('Ralat Telegram: ' + tgErr);
+    }
+  });
+}
+
+// =========================================================================
+// HANTAR NOTIFIKASI PERINCIAN ARKIB KE TELEGRAM & EMAIL
+// =========================================================================
+function sendArchiveNotifications(deletedLotNos, archivedMasterRows, archivedLogRows, archiveLogSheetName) {
+  if (!deletedLotNos || deletedLotNos.length === 0) {
+    Logger.log('sendArchiveNotifications: deletedLotNos kosong');
+    return;
+  }
+
+  const tz = Session.getScriptTimeZone();
+  const timestamp = Utilities.formatDate(new Date(), tz, 'dd/MM/yyyy HH:mm:ss');
+
+  const summaryBlocks = deletedLotNos.map(function(lotNo) {
+    const mRow = (archivedMasterRows || []).find(function(r) { return normalizeBaseLotNo(r[1]) === lotNo; }) || [];
+    const lRows = (archivedLogRows || []).filter(function(r) { return normalizeBaseLotNo(r[4]) === lotNo; });
+
+    let article = String(mRow[2] || '').trim();
+    let itemMaster = String(mRow[3] || '').trim();
+    let description = String(mRow[4] || '').trim();
+    let lengthVal = String(mRow[5] || '').trim();
+    let locationVal = String(mRow[6] || '').trim();
+
+    let setCount = 0;
+    let totalNormalRolls = 0;
+    const a7Rolls = [];
+    const datesSet = {};
+
+    lRows.forEach(function(r) {
+      if (!article && r[1]) article = String(r[1]).trim();
+      if (!itemMaster && r[2]) itemMaster = String(r[2]).trim();
+      if (!description && r[3]) description = String(r[3]).trim();
+      if (!lengthVal && r[9]) lengthVal = String(r[9]).trim();
+      if (!locationVal && r[10]) locationVal = String(r[10]).trim();
+
+      const dStr = toDisplayDateDDMMYYYY(r[0]);
+      if (dStr) datesSet[dStr] = true;
+
+      const colE = String(r[4] || '').trim().toUpperCase();
+      const rollStr = String(r[5] || '').trim();
+      const palletStr = String(r[6] || '').trim();
+      const isA7 = /-A7$/i.test(colE) || (/^\d+$/.test(rollStr) && palletStr !== '1');
+
+      if (isA7) {
+        if (rollStr) a7Rolls.push(rollStr.padStart(3, '0'));
+      } else {
+        setCount++;
+        totalNormalRolls += calculateRollsFromRangeStr(rollStr);
+      }
+    });
+
+    const datesList = Object.keys(datesSet).join(', ') || '-';
+    const a7Text = a7Rolls.length > 0 ? a7Rolls.length + ' roll (' + a7Rolls.join(', ') + ')' : '0';
+
+    return [
+      '📦 No. Lot: ' + lotNo,
+      '• Article: ' + (article || '-'),
+      '• Item Master: ' + (itemMaster || '-'),
+      '• Description: ' + (description || '-'),
+      '• Lenght / Location: ' + (lengthVal || '-') + ' / ' + (locationVal || '-'),
+      '• Jumlah Set Diarkib: ' + setCount + ' set (' + totalNormalRolls + ' roll)',
+      '• Rekod Roll A7: ' + a7Text,
+      '• Tarikh Pengeluaran: ' + datesList,
+      '• Jumlah Baris Log Dipindah: ' + lRows.length + ' baris'
+    ].join('\n');
+  });
+
+  const targetArchName = archiveLogSheetName || ARCHIVE_LOG_NAME;
+  const plainMessage = [
+    '🗄️ LAPORAN AUTO-ARKIB PVD STOCK PICKER (' + APP_SCRIPT_VERSION + ')',
+    '🕒 Masa Arkib: ' + timestamp,
+    '────────────────────',
+    summaryBlocks.join('\n\n'),
+    '────────────────────',
+    '✅ Rekod telah dipindahkan ke ' + ARCHIVE_MASTER_NAME + ' & ' + targetArchName + '.'
+  ].join('\n');
+
+  sendTelegramChunked(plainMessage);
+
+  if (NOTIFY_EMAILS && NOTIFY_EMAILS.trim() !== '') {
+    try {
+      const emailSubject = '[PVD Stock Picker] Auto-Arkib Lot: ' + deletedLotNos.join(', ') + ' (' + timestamp + ')';
+      MailApp.sendEmail({
+        to: NOTIFY_EMAILS.trim(),
+        subject: emailSubject,
+        body: plainMessage
+      });
+    } catch (mailErr) {
+      Logger.log('Ralat Email: ' + mailErr);
+    }
+  }
+}
+
+// =========================================================================
+// TARIK DATA DARI GOOGLE SHEET KE APLIKASI (doGet)
+// =========================================================================
+function doGet(e) {
+  try {
+    const masterItemSh = getOrCreateSheet(MASTER_ITEM_SHEET_NAME, MASTER_ITEM_HEADERS);
+    const masterSh = getOrCreateSheet(MASTER_SHEET_NAME, MASTER_LOT_HEADERS);
+    const logSh = getOrCreateSheet(LOG_SHEET_NAME, LOG_HEADERS);
+
+    const masterItemData = masterItemSh.getDataRange().getValues();
+    const masters = [];
+    for (let i = 1; i < masterItemData.length; i++) {
+      const [mIdRaw, artRaw, codeRaw, descRaw] = masterItemData[i];
+      const article = String(artRaw || '').trim().toUpperCase();
+      const itemMaster = String(codeRaw || '').trim().toUpperCase();
+      const description = String(descRaw || '').trim();
+      if (!article && !itemMaster) continue;
+      masters.push({
+        id: String(mIdRaw || '').trim() || ('m_' + encodeURIComponent(article + '_' + itemMaster)),
+        article: article,
+        itemMaster: itemMaster,
+        description: description
+      });
+    }
+
+    const masterData = masterSh.getDataRange().getValues();
+    const lotsMap = {};
+
+    for (let i = 1; i < masterData.length; i++) {
+      const [lotIdRaw, lotNoRaw, articleRaw, itemMasterRaw, , lenghtRaw, locationRaw] = masterData[i];
+      const lotNo = normalizeBaseLotNo(lotNoRaw);
+      const article = String(articleRaw || '').trim().toUpperCase();
+      const itemMaster = String(itemMasterRaw || '').trim();
+      if (!lotNo) continue;
+
+      const lotId = String(lotIdRaw || '').trim() || ('lot_' + lotNo);
+      if (!lotsMap[lotNo]) {
+        lotsMap[lotNo] = {
+          id: lotId,
+          lotNo: lotNo,
+          article: article,
+          itemMaster: itemMaster,
+          masterId: '',
+          length: String(lenghtRaw || '').trim(),
+          location: String(locationRaw || '').trim().toUpperCase(),
+          sets: {}
+        };
+      }
+    }
+
+    const logData = logSh.getDataRange().getValues();
+    for (let i = 1; i < logData.length; i++) {
+      const [dateRaw, articleRaw, itemMasterRaw, , lotNoRaw, rollNoRaw, palletRaw, setIdxRaw, updateRaw, lenghtRaw, locationRaw] = logData[i];
+      const rawColE = String(lotNoRaw || '').trim().toUpperCase();
+      const isA7Row = /-A7$/i.test(rawColE);
+      const lotNo = normalizeBaseLotNo(rawColE);
+      const setIdx = parseInt(setIdxRaw, 10);
+      if (!lotNo || isNaN(setIdx) || setIdx < 1 || setIdx > 40) continue;
+
+      if (!lotsMap[lotNo]) {
+        lotsMap[lotNo] = {
+          id: 'lot_' + lotNo,
+          lotNo: lotNo,
+          article: String(articleRaw || '').trim().toUpperCase(),
+          itemMaster: String(itemMasterRaw || '').trim(),
+          masterId: '',
+          length: '',
+          location: '',
+          sets: {}
+        };
+      }
+
+      const lenStr = String(lenghtRaw || '').trim();
+      const locStr = String(locationRaw || '').trim().toUpperCase();
+      if (lenStr && !lotsMap[lotNo].length) lotsMap[lotNo].length = lenStr;
+      if (locStr && !lotsMap[lotNo].location) lotsMap[lotNo].location = locStr;
+
+      const setsObj = lotsMap[lotNo].sets;
+      if (!setsObj[setIdx]) {
+        setsObj[setIdx] = { picked: false, date: '', a7: [], locked: false, customEndRoll: '' };
+      }
+
+      const rollStr = String(rollNoRaw || '').trim();
+      const palletStr = String(palletRaw || '').trim();
+      const updateStr = String(updateRaw || '').trim();
+      const dateISO = toAppDateISO(dateRaw);
+
+      if (updateStr === '1' || updateStr.toLowerCase() === 'true' || updateStr.toLowerCase() === 'yes') {
+        setsObj[setIdx].locked = true;
+        setsObj[setIdx].picked = true;
+      }
+
+      if (isA7Row || (/^\d+$/.test(rollStr) && palletStr !== '1')) {
+        const rollNum = parseInt(rollStr, 10);
+        if (!isNaN(rollNum) && setsObj[setIdx].a7.indexOf(rollNum) === -1) {
+          setsObj[setIdx].a7.push(rollNum);
+          setsObj[setIdx].a7.sort(function(a, b) { return a - b; });
+        }
+        if (dateISO && !setsObj[setIdx].date) setsObj[setIdx].date = dateISO;
+      } else if (palletStr === '1' || rollStr.indexOf('-') !== -1) {
+        setsObj[setIdx].picked = true;
+        if (dateISO) setsObj[setIdx].date = dateISO;
+
+        const rangeParts = rollStr.split('-');
+        if (rangeParts.length === 2) {
+          const endRoll = parseInt(rangeParts[1].trim(), 10);
+          const defaultEnd = setIdx * 22;
+          if (!isNaN(endRoll) && endRoll < defaultEnd) {
+            setsObj[setIdx].customEndRoll = endRoll;
+          }
+        }
+      }
+    }
+
+    return jsonResponse({
+      ok: true,
+      version: APP_SCRIPT_VERSION,
+      serverTime: new Date().toISOString(),
+      masters: masters,
+      lots: Object.values(lotsMap),
+      stats: getSheetStatsSummary()
+    });
+  } catch (err) {
+    Logger.log('doGet error: ' + err);
+    return jsonResponse({
+      ok: false,
+      error: 'Ralat doGet: ' + (err && err.message ? err.message : String(err))
+    });
+  }
+}
+
+// =========================================================================
+// SIMPAN, KEMAS KINI, RENAME & AUTO-ARKIB DARI APLIKASI (doPost + LockService)
+// =========================================================================
+function doPost(e) {
+  if (!e || !e.postData || typeof e.postData.contents !== 'string') {
+    return jsonResponse({
+      ok: false,
+      error: 'Tiada postData diterima (jalankan melalui aplikasi atau HTTP POST).'
+    });
+  }
+
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) {
+    return jsonResponse({
+      ok: false,
+      error: 'Sheet sedang sibuk dengan sync lain. Sila cuba semula sebentar lagi.'
+    });
+  }
+
+  try {
+    const payload = JSON.parse(e.postData.contents || '{}');
+    const masterItemSh = getOrCreateSheet(MASTER_ITEM_SHEET_NAME, MASTER_ITEM_HEADERS);
+    const masterSh = getOrCreateSheet(MASTER_SHEET_NAME, MASTER_LOT_HEADERS);
+    const logSh = getOrCreateSheet(LOG_SHEET_NAME, LOG_HEADERS);
+
+    // 1. KEMAS KINI MASTER_ITEM (Dengan pengawal keselamatan elak padam tidak sengaja)
+    if (Array.isArray(payload.allMasters) && (payload.allMasters.length > 0 || payload.allowEmptyMasters === true)) {
+      const existingMasterItemRows = masterItemSh.getLastRow();
+      const masterRows = [MASTER_ITEM_HEADERS];
+      const seenMasters = new Set();
+      payload.allMasters.forEach(function(m) {
+        const art = String(m.article || '').trim().toUpperCase();
+        const code = String(m.itemMaster || '').trim().toUpperCase();
+        const desc = String(m.description || '').trim();
+        if (!art && !code) return;
+        const mKey = art + '|' + code;
+        if (seenMasters.has(mKey)) return;
+        seenMasters.add(mKey);
+        masterRows.push([
+          String(m.id || '').trim() || ('m_' + Date.now()),
+          art,
+          code,
+          desc
+        ]);
+      });
+      safeOverwriteSheet(masterItemSh, masterRows, MASTER_ITEM_HEADERS.length, existingMasterItemRows);
+    }
+
+    // 2. SOKONGAN TUKAR NAMA LOT SECARA ATOMIK (renameLot: { from, to })
+    const renameFrom = (payload.renameLot && payload.renameLot.from) ? normalizeBaseLotNo(payload.renameLot.from) : '';
+    const renameTo = (payload.renameLot && payload.renameLot.to) ? normalizeBaseLotNo(payload.renameLot.to) : '';
+    const isRename = !!(renameFrom && renameTo && renameFrom !== renameTo);
+
+    const deleteLotList = Array.from(new Set((payload.deleteLotNos || []).map(function(x) { return normalizeBaseLotNo(x); }).filter(Boolean)));
+    const deleteLotSet = new Set(deleteLotList);
+    const unlockedSet = new Set((payload.unlockedSetKeys || []).map(function(k) { return String(k || '').trim().toUpperCase(); }).filter(Boolean));
+
+    const archivedMasterRows = [];
+    const archivedLogRows = [];
+    let archiveLogTargetName = ARCHIVE_LOG_NAME;
+
+    // 3. KEMAS KINI MASTER_LOT
+    const lotMetaLookup = {};
+    if (Array.isArray(payload.lotsMeta) || deleteLotSet.size > 0 || isRename) {
+      const existingMaster = masterSh.getDataRange().getValues();
+      const keptMaster = [MASTER_LOT_HEADERS];
+      const incomingLotNos = new Set((payload.lotsMeta || []).map(function(x) { return normalizeBaseLotNo(x.lotNo); }));
+
+      for (let i = 1; i < existingMaster.length; i++) {
+        const row = padRow(existingMaster[i], MASTER_LOT_HEADERS.length);
+        let ln = normalizeBaseLotNo(row[1]);
+        if (!ln) continue;
+
+        if (isRename && ln === renameFrom) {
+          ln = renameTo;
+          row[1] = renameTo;
+        }
+
+        if (incomingLotNos.has(ln)) continue;
+
+        if (deleteLotSet.has(ln)) {
+          archivedMasterRows.push(row);
+          continue;
+        }
+
+        keptMaster.push([
+          row[0] || '',
+          ln,
+          row[2] || '',
+          row[3] || '',
+          row[4] || '',
+          row[5] || '',
+          row[6] || ''
+        ]);
+      }
+
+      (payload.lotsMeta || []).forEach(function(item) {
+        const ln = normalizeBaseLotNo(item.lotNo);
+        if (!ln || deleteLotSet.has(ln)) return;
+        const lenStr = String(item.length || '').trim();
+        const locStr = String(item.location || '').trim().toUpperCase();
+        lotMetaLookup[ln] = {
+          length: lenStr,
+          location: locStr
+        };
+        keptMaster.push([
+          item.lotId || '',
+          ln,
+          String(item.article || '').trim().toUpperCase(),
+          String(item.itemMaster || '').trim(),
+          String(item.description || '').trim(),
+          lenStr,
+          locStr
+        ]);
+      });
+
+      safeOverwriteSheet(masterSh, keptMaster, MASTER_LOT_HEADERS.length, existingMaster.length);
+
+      if (archivedMasterRows.length > 0) {
+        const archMasterSh = getWritableArchiveSheet(ARCHIVE_MASTER_NAME, MASTER_LOT_HEADERS, archivedMasterRows.length);
+        const normalizedArchMaster = archivedMasterRows.map(function(r) { return padRow(r, MASTER_LOT_HEADERS.length); });
+        archMasterSh.getRange(archMasterSh.getLastRow() + 1, 1, normalizedArchMaster.length, MASTER_LOT_HEADERS.length).setValues(normalizedArchMaster);
+      }
+    }
+
+    // 4. KEMAS KINI LOG_PVD
+    if ((Array.isArray(payload.targetLotNos) && Array.isArray(payload.logRows)) || deleteLotSet.size > 0 || isRename) {
+      const existingLog = logSh.getDataRange().getValues();
+      const numCols = Math.max(LOG_HEADERS.length, existingLog.length > 0 ? existingLog[0].length : LOG_HEADERS.length);
+      const headerRow = padRow(LOG_HEADERS, numCols);
+
+      const targetSet = new Set((payload.targetLotNos || []).map(function(x) { return normalizeBaseLotNo(x); }));
+      if (isRename) {
+        targetSet.add(renameTo);
+      }
+
+      const incomingMap = {};
+      (payload.logRows || []).forEach(function(r, idx) {
+        const baseLn = normalizeBaseLotNo(r.lotNo || r.colE);
+        if (!baseLn) return;
+        const isA7 = !!r.isA7 || /-A7$/i.test(String(r.colE || ''));
+        const displayLotNo = isA7 ? (baseLn + '-A7') : baseLn;
+        const sIdx = String(r.setIdx || '').trim();
+        const rollKey = normalizeRollKey(r.colF);
+        // KUNCI UNIK: Set biasa hanya ikut Lot + Set_Idx supaya ubah partial roll tidak mencipta duplikasi!
+        const key = isA7
+          ? (baseLn + '|A7|' + sIdx + '|' + rollKey)
+          : (baseLn + '|SET|' + sIdx);
+        incomingMap[key] = { row: r, baseLn: baseLn, displayLotNo: displayLotNo, matched: false, order: idx };
+      });
+
+      const finalRows = [headerRow];
+      const seenKeysInSheet = new Set();
+
+      for (let i = 1; i < existingLog.length; i++) {
+        const rowCopy = padRow(existingLog[i], numCols);
+        let rawColE = String(rowCopy[4] || '').trim().toUpperCase();
+        let baseLn = normalizeBaseLotNo(rawColE);
+        if (!baseLn) continue;
+
+        const isExistingA7 = /-A7$/i.test(rawColE) || (String(rowCopy[6] || '').trim() === '' && /^\d+$/.test(String(rowCopy[5] || '').trim()));
+
+        if (isRename && baseLn === renameFrom) {
+          baseLn = renameTo;
+          rawColE = isExistingA7 ? (renameTo + '-A7') : renameTo;
+          rowCopy[4] = rawColE;
+        }
+
+        if (deleteLotSet.has(baseLn)) {
+          if (rowCopy[0]) rowCopy[0] = toDisplayDateDDMMYYYY(rowCopy[0]);
+          archivedLogRows.push(padRow(rowCopy, LOG_HEADERS.length));
+          continue;
+        }
+
+        const sIdx = String(rowCopy[7] || '').trim();
+        const rollStr = String(rowCopy[5] || '').trim();
+        const existingUpdate = String(rowCopy[8] || '').trim();
+        const unlockToken = baseLn + '|' + sIdx;
+        const isExplicitlyUnlocked = unlockedSet.has(unlockToken);
+
+        if (!targetSet.has(baseLn)) {
+          if (rowCopy[0]) rowCopy[0] = toDisplayDateDDMMYYYY(rowCopy[0]);
+          finalRows.push(rowCopy);
+          continue;
+        }
+
+        const key = isExistingA7
+          ? (baseLn + '|A7|' + sIdx + '|' + normalizeRollKey(rollStr))
+          : (baseLn + '|SET|' + sIdx);
+        const metaForLot = lotMetaLookup[baseLn] || {};
+
+        if (incomingMap[key] && !incomingMap[key].matched) {
+          const item = incomingMap[key];
+          const inc = item.row;
+          item.matched = true;
+          seenKeysInSheet.add(key);
+
+          // Kekalkan tarikh suntingan manual di Sheet jika baris masih dikunci dan tidak dibuka kunci
+          const manualEditedDate = !isExplicitlyUnlocked && existingUpdate === '1' && rowCopy[0] && inc.date &&
+            toDisplayDateDDMMYYYY(inc.date) !== toDisplayDateDDMMYYYY(rowCopy[0]);
+          rowCopy[0] = manualEditedDate ? toDisplayDateDDMMYYYY(rowCopy[0]) : toDisplayDateDDMMYYYY(inc.date || rowCopy[0] || '');
+          rowCopy[1] = inc.colB || rowCopy[1] || '';
+          rowCopy[2] = inc.colC || rowCopy[2] || '';
+          rowCopy[3] = inc.colD || rowCopy[3] || '';
+          rowCopy[4] = item.displayLotNo;
+          rowCopy[5] = inc.colF || rowCopy[5] || '';
+          rowCopy[6] = inc.colG !== undefined ? inc.colG : (rowCopy[6] || '');
+          rowCopy[7] = inc.setIdx || rowCopy[7] || '';
+          rowCopy[8] = isExplicitlyUnlocked
+            ? (String(inc.colI || '').trim() === '1' ? '1' : '')
+            : ((String(inc.colI || '').trim() === '1' || existingUpdate === '1') ? '1' : '');
+          rowCopy[9] = (inc.colJ !== undefined && String(inc.colJ).trim() !== '') ? String(inc.colJ).trim() : (metaForLot.length || rowCopy[9] || '');
+          rowCopy[10] = (inc.colK !== undefined && String(inc.colK).trim() !== '') ? String(inc.colK).trim() : (metaForLot.location || rowCopy[10] || '');
+          finalRows.push(rowCopy);
+        } else if (existingUpdate === '1' && !isExplicitlyUnlocked && !seenKeysInSheet.has(key)) {
+          // Lindungi baris terkunci manual di Sheet selagi tidak dibuka kunci secara sah dari aplikasi
+          seenKeysInSheet.add(key);
+          rowCopy[4] = isExistingA7 ? (baseLn + '-A7') : baseLn;
+          if (rowCopy[0]) rowCopy[0] = toDisplayDateDDMMYYYY(rowCopy[0]);
+          if (metaForLot.length) rowCopy[9] = metaForLot.length;
+          if (metaForLot.location) rowCopy[10] = metaForLot.location;
+          finalRows.push(rowCopy);
+        }
+      }
+
+      // Tambah rekod baharu di baris paling bawah (append)
+      Object.values(incomingMap)
+        .filter(function(item) { return !item.matched; })
+        .sort(function(a, b) { return a.order - b.order; })
+        .forEach(function(item) {
+          const inc = item.row;
+          const metaForLot = lotMetaLookup[item.baseLn] || {};
+          const newRow = new Array(numCols).fill('');
+          newRow[0] = toDisplayDateDDMMYYYY(inc.date || '');
+          newRow[1] = inc.colB || '';
+          newRow[2] = inc.colC || '';
+          newRow[3] = inc.colD || '';
+          newRow[4] = item.displayLotNo;
+          newRow[5] = inc.colF || '';
+          newRow[6] = inc.colG || '';
+          newRow[7] = inc.setIdx || '';
+          newRow[8] = String(inc.colI || '').trim() === '1' ? '1' : '';
+          newRow[9] = (inc.colJ !== undefined && String(inc.colJ).trim() !== '') ? String(inc.colJ).trim() : (metaForLot.length || '');
+          newRow[10] = (inc.colK !== undefined && String(inc.colK).trim() !== '') ? String(inc.colK).trim() : (metaForLot.location || '');
+          finalRows.push(newRow);
+        });
+
+      if (finalRows.length > 1) {
+        logSh.getRange(2, 1, finalRows.length - 1, 1).setNumberFormat('@');
+        logSh.getRange(2, 6, finalRows.length - 1, 1).setNumberFormat('@');
+      }
+      safeOverwriteSheet(logSh, finalRows, numCols, existingLog.length);
+
+      if (archivedLogRows.length > 0) {
+        const archLogSh = getWritableArchiveSheet(ARCHIVE_LOG_NAME, LOG_HEADERS, archivedLogRows.length);
+        archiveLogTargetName = archLogSh.getName();
+        const startRow = archLogSh.getLastRow() + 1;
+        archLogSh.getRange(startRow, 1, archivedLogRows.length, 1).setNumberFormat('@');
+        archLogSh.getRange(startRow, 6, archivedLogRows.length, 1).setNumberFormat('@');
+        archLogSh.getRange(startRow, 1, archivedLogRows.length, LOG_HEADERS.length).setValues(archivedLogRows);
+      }
+    }
+
+    if (deleteLotList.length > 0) {
+      sendArchiveNotifications(deleteLotList, archivedMasterRows, archivedLogRows, archiveLogTargetName);
+    }
+
+    return jsonResponse({
+      ok: true,
+      version: APP_SCRIPT_VERSION,
+      updatedAt: new Date().toISOString(),
+      archivedLots: deleteLotList,
+      stats: getSheetStatsSummary()
+    });
+  } catch (err) {
+    Logger.log('doPost error: ' + err);
+    return jsonResponse({
+      ok: false,
+      error: 'Ralat doPost: ' + (err && err.message ? err.message : String(err))
+    });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// =========================================================================
+// FUNGSI UJIAN MANUAL
+// =========================================================================
+function mintaKebenaranNotifikasi() {
+  MailApp.sendEmail('myalldevice82@gmail.com,senawanglogistics@gmail.com', 'Uji Kebenaran Apps Script', 'Ujian kebenaran email berjaya.');
+  UrlFetchApp.fetch('https://api.telegram.org', { muteHttpExceptions: true });
+  Logger.log('Kebenaran berjaya diminta.');
+}
+
+function testTelegramDirect() {
+  sendTelegramChunked('Ujian PVD Stock Picker (' + APP_SCRIPT_VERSION + ') dari Apps Script');
+}
+
+function testArchiveNotificationNow() {
+  const sampleLotNo = 'V008999';
+  const sampleMasterRows = [
+    ['lot_test', sampleLotNo, 'AD530C', 'SAD530C 001 010 270', 'PVD AD530C 0.1x270m', '270', 'WH05']
+  ];
+  const sampleLogRows = [
+    ['08/12/2026', 'AD530C', 'SAD530C 001 010 270', 'PVD AD530C 0.1x270m', sampleLotNo, '001-022', '1', '1', '1', '270', 'WH05'],
+    ['08/12/2026', 'AD530C', 'SAD530C 001 010 270', 'PVD AD530C 0.1x270m', sampleLotNo + '-A7', '005', '', '1', '1', '270', 'WH05']
+  ];
+
+  sendArchiveNotifications([sampleLotNo], sampleMasterRows, sampleLogRows, ARCHIVE_LOG_NAME);
+  Logger.log('Selesai jalankan testArchiveNotificationNow');
+}
+4. Langkah Kemas Kini (Supaya URL Kekal Sama)
+Buka Google Apps Script, tampal kod Code.gs (V3.21) di atas dan klik Save.
+
+Klik Deploy → Manage deployments → ikon pensel (Edit) → Version: New version → Deploy. URL /exec sedia ada kekal sama tanpa perlu diubah dalam aplikasi.
+
+Muat naik PVD_V3_21.html (dari Google Drive anda) ke GitHub Pages sebagai fail utama (format sudah sedia UTF-8 tanpa BOM). Data tempatan dari V3.20 akan dipindahkan secara automatik semasa kali pertama dibuka.
+
+Manage permissions anytime in Customize and Browser settings
+
+
+
+
+
+
+Gemini is AI and can make mistakes.
+
 <!DOCTYPE html>
 <html lang="ms">
 <head>
@@ -11,7 +895,7 @@
   <meta name="apple-mobile-web-app-title" content="PVD Picker">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PVD Stock Picker V3.20</title>
+  <title>PVD Stock Picker V3.21</title>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -60,6 +944,31 @@
     }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
     .hidden { display: none !important; }
+
+    /* GLOBAL ERROR BANNER */
+    .error-banner {
+      background: rgba(225, 29, 72, 0.12);
+      border-bottom: 1px solid rgba(225, 29, 72, 0.35);
+      color: var(--danger);
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .error-banner-inner {
+      max-width: 520px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .error-banner-close {
+      background: transparent;
+      color: var(--danger);
+      padding: 4px 6px;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
 
     /* HEADER */
     header {
@@ -268,6 +1177,36 @@
       transition: width 0.25s ease;
     }
 
+    /* HEALTH METRICS GRID */
+    .health-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .health-pill {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 11px;
+    }
+    .health-pill b {
+      display: block;
+      font-size: 13px;
+      margin-top: 2px;
+    }
+    .health-warn {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--amber-soft);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: var(--amber-text);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
     /* SEARCH ROW */
     .search-row { display: flex; gap: 8px; margin-bottom: 8px; }
     .search-wrap { position: relative; flex: 1; min-width: 0; }
@@ -300,6 +1239,7 @@
       gap: 8px;
       box-shadow: var(--shadow);
       user-select: none;
+      -webkit-user-select: none;
     }
     .set-card.picked {
       background: var(--primary);
@@ -580,27 +1520,6 @@
       font-family: Arial, Helvetica, sans-serif;
       position: relative;
     }
-    .a4-punch-guide {
-      position: absolute;
-      left: 8mm;
-      top: 10px;
-      bottom: 10px;
-      width: 12mm;
-      border-right: 1px dashed #cbd5e1;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-around;
-      align-items: center;
-      pointer-events: none;
-      color: #94a3b8;
-      font-size: 9px;
-    }
-    .punch-hole-mark {
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      border: 1px dashed #94a3b8;
-    }
     .a4-title-bar {
       display: flex;
       justify-content: space-between;
@@ -694,7 +1613,6 @@
     }
     @media (max-width: 640px) {
       .a4-sheet { padding: 12px 12px 12px 14px; }
-      .a4-punch-guide { display: none; }
       .a4-two-col { grid-template-columns: 1fr; }
       .a4-footer-grid { grid-template-columns: 1fr 1fr; }
     }
@@ -711,7 +1629,7 @@
         height: auto !important;
         min-height: 0 !important;
       }
-      header, main, nav.bottom-nav, .thumb-bar, .toast, #a7Modal, #dateModal, #lotModal, #lotSheetModal, .no-print, .a4-punch-guide {
+      header, main, nav.bottom-nav, .thumb-bar, .toast, .error-banner, #a7Modal, #dateModal, #rangeModal, #lotModal, #masterEditModal, #lotSheetModal, .no-print {
         display: none !important;
       }
       #a4ReportModal {
@@ -926,12 +1844,20 @@
 </head>
 <body>
 
+  <!-- GLOBAL ERROR BANNER -->
+  <div id="globalErrorBanner" class="error-banner hidden" role="alert">
+    <div class="error-banner-inner">
+      <span id="globalErrorText">Ralat sistem dikesan.</span>
+      <button type="button" class="error-banner-close" onclick="hideErrorBanner()" aria-label="Tutup amaran">✕</button>
+    </div>
+  </div>
+
   <!-- TOP HEADER -->
   <header>
     <div class="header-inner">
       <div class="header-top-row">
         <div class="brand">
-          <div class="logo-badge">V3.20</div>
+          <div class="logo-badge">V3.21</div>
           <h1>PVD Stock Picker</h1>
         </div>
         <div class="header-actions">
@@ -987,7 +1913,7 @@
           </div>
           <div class="stat-box">
             <div class="stat-label">Jumlah Roll</div>
-            <div class="stat-val"><span id="statRolls">0</span> <small>/ 880</small></div>
+            <div class="stat-val"><span id="statRolls">0</span> <small>/ <span id="statMaxRolls">880</span></small></div>
           </div>
           <div class="stat-box amber">
             <div class="stat-label">Roll A7</div>
@@ -1024,8 +1950,8 @@
 
       <div class="legend-row">
         <span>Tap kotak = <b>Diambil (✓)</b></span>
-        <span>Tap 📅 = <b>Tarikh</b></span>
-        <span><b>+ A7</b> = Max 2 roll (dalam julat)</span>
+        <span>Tekan lama = <b>Ubah Julat</b></span>
+        <span><b>+ A7</b> = Max 2 roll</span>
       </div>
 
       <div id="setsGridContainer" class="sets-grid"></div>
@@ -1134,21 +2060,46 @@
     <!-- ==================== TAB 3: MASTER, LOT & GOOGLE SHEET ==================== -->
     <section id="tab-master" class="hidden">
       <div class="card">
-        <h2 style="margin:0 0 4px; font-size:15px;">Sambungan Google Sheets (Apps Script)</h2>
+        <h2 style="margin:0 0 4px; font-size:15px;">Sambungan Google Sheets &amp; Kesihatan Data</h2>
         <p style="margin:0 0 10px; font-size:12px; color:var(--text-muted);">
-          Tampal Web App URL Google Sheet untuk menyelaraskan Lot/Master dan menyimpan rekod ke awan.
+          Tampal Web App URL Google Sheet. Giliran Sync Offline memastikan data tidak hilang walaupun internet terputus.
         </p>
         <input id="sheetWebhookInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" style="width:100%; font-size:12px; margin-bottom:8px;" />
         <label style="display:flex; align-items:center; gap:8px; font-size:12px; font-weight:700; margin-bottom:10px; cursor:pointer;">
           <input id="autoSyncSheetCheckbox" type="checkbox" checked onchange="toggleAutoSyncSheet()" style="width:16px; height:16px; accent-color:var(--primary);" />
-          <span>Auto-hantar ke Google Sheet (debounce) setiap kali klik set / A7 / tarikh</span>
+          <span>Auto-hantar ke Google Sheet (debounce 1.2s + giliran offline)</span>
         </label>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
           <button type="button" class="btn-secondary" onclick="saveWebhookUrl()">Simpan URL</button>
           <button type="button" class="btn-primary" onclick="pullFromGoogleSheet()">🔄 Tarik Data Sheet</button>
         </div>
-        <div style="padding-top:10px; border-top:1px solid var(--border);">
-          <div style="font-size:11px; font-weight:800; color:var(--text-muted); margin-bottom:6px;">BACKUP & RESTORE FAIL (.JSON)</div>
+
+        <div class="health-grid">
+          <div class="health-pill">
+            <span style="color:var(--text-muted);">Storan Telefon</span>
+            <b id="healthStorageKB" class="mono">0 KB</b>
+          </div>
+          <div class="health-pill">
+            <span style="color:var(--text-muted);">Giliran Sync Tertunda</span>
+            <b id="healthQueueCount" class="mono">0 kerja</b>
+          </div>
+          <div class="health-pill">
+            <span style="color:var(--text-muted);">Log Aktif (Sheet)</span>
+            <b id="healthSheetActiveRows" class="mono">-</b>
+          </div>
+          <div class="health-pill">
+            <span style="color:var(--text-muted);">Log Arkib (Sheet)</span>
+            <b id="healthSheetArchiveRows" class="mono">-</b>
+          </div>
+        </div>
+        <div id="healthWarningBox" class="health-warn hidden"></div>
+        <div id="queueControlRow" class="hidden" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+          <button type="button" class="btn-primary" style="padding:8px 10px; font-size:11.5px;" onclick="retrySyncQueueNow()">☁️ Cuba Sync Giliran</button>
+          <button type="button" class="btn-secondary" style="padding:8px 10px; font-size:11.5px; color:var(--danger);" onclick="clearStuckSyncQueue()">Padam Giliran Sangkut</button>
+        </div>
+
+        <div style="padding-top:10px; margin-top:10px; border-top:1px solid var(--border);">
+          <div style="font-size:11px; font-weight:800; color:var(--text-muted); margin-bottom:6px;">BACKUP &amp; RESTORE FAIL (.JSON)</div>
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
             <button type="button" class="btn-secondary" onclick="exportBackupJSON()">💾 Muat Turun Backup</button>
             <button type="button" class="btn-secondary" onclick="triggerImportBackupJSON()">📂 Pulih Backup</button>
@@ -1158,9 +2109,20 @@
       </div>
 
       <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
-          <h2 style="margin:0; font-size:15px;">Senarai Lot Aktif</h2>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+          <h2 style="margin:0; font-size:15px;">Senarai Lot Aktif (<span id="activeLotsCountBadge">0</span>)</h2>
           <button type="button" class="btn-primary" style="width:auto; padding:7px 12px; font-size:12px; flex-shrink:0;" onclick="openNewLotModal()">+ Lot Baru</button>
+        </div>
+        <div class="search-row" style="margin-bottom:10px;">
+          <div class="search-wrap">
+            <span class="search-icon">🔍</span>
+            <input id="searchLotsInput" type="text" oninput="renderMasterAndLots()" placeholder="Cari Lot / Article / Location..." />
+          </div>
+          <select id="filterLotsStatusSelect" onchange="renderMasterAndLots()" style="font-weight:700; flex-shrink:0;">
+            <option value="all">Semua</option>
+            <option value="active">Proses</option>
+            <option value="complete">Lengkap</option>
+          </select>
         </div>
         <div id="lotsListContainer"></div>
       </div>
@@ -1171,6 +2133,10 @@
           <span class="master-chip active">🗂️ Tab Master Data</span>
         </div>
         <p style="margin:0 0 10px; font-size:12px; color:var(--text-muted);">Menentukan Lajur B (ARTICLE), C (ITEM MASTER), dan D (DESCRIPTION).</p>
+        <div class="search-wrap" style="margin-bottom:8px;">
+          <span class="search-icon">🔍</span>
+          <input id="searchMastersInput" type="text" oninput="renderMasterAndLots()" placeholder="Cari Article / Item Master / Description..." />
+        </div>
         <div class="master-chip-bar" id="masterArticleChipBar"></div>
 
         <form onsubmit="addMasterItem(event)" style="background:var(--surface-alt); padding:10px; border-radius:12px; border:1px solid var(--border); margin-bottom:12px;">
@@ -1221,7 +2187,7 @@
       </button>
       <button type="button" id="nav-master" class="nav-btn" onclick="switchTab('master')">
         <span style="font-size:16px;">🗂️</span>
-        <span>Master & Lot</span>
+        <span>Master &amp; Lot</span>
       </button>
     </div>
   </nav>
@@ -1348,6 +2314,10 @@
           <button type="button" class="btn-icon" onclick="closeLotSheet()">✕</button>
         </div>
       </div>
+      <div class="search-wrap" style="margin-bottom:10px;">
+        <span class="search-icon">🔍</span>
+        <input id="lotSheetSearchInput" type="text" oninput="renderLotSheetList()" placeholder="Tapis No. Lot / Article / Location..." />
+      </div>
       <div id="lotSheetList"></div>
     </div>
   </div>
@@ -1356,18 +2326,18 @@
   <div id="a4ReportModal" class="modal-backdrop center hidden">
     <div class="report-modal-box">
       <div class="report-toolbar no-print">
-          <div>
-            <div style="font-size:11px; font-weight:800; color:#059669;">PRATONTON LAPORAN LOT (A4 LANDSCAPE • TENGAH KIRI-KANAN • BAWAH 4CM)</div>
-            <div id="a4ModalSubtitle" style="font-size:13px; font-weight:800;">-</div>
-          </div>
-          <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
-            <button type="button" id="btnA4ArchiveCompleteLot" class="hidden" style="background:#e11d48; color:#fff; width:auto; padding:8px 12px; font-size:12px; font-weight:800;" onclick="archiveCompletedLotFromReport()">
-              🗄️ Arkibkan Lot (40/40)
-            </button>
-            <button type="button" class="btn-primary" style="width:auto; padding:8px 14px; font-size:12px;" onclick="window.print()">🖨️ Cetak / Simpan PDF A4</button>
-            <button type="button" class="btn-icon" style="background:#f1f5f9; color:#0f172a; border-color:#cbd5e1;" onclick="closeA4ReportModal()">✕</button>
-          </div>
+        <div>
+          <div style="font-size:11px; font-weight:800; color:#059669;">PRATONTON LAPORAN LOT (A4 LANDSCAPE • TENGAH KIRI-KANAN • BAWAH 4CM)</div>
+          <div id="a4ModalSubtitle" style="font-size:13px; font-weight:800;">-</div>
         </div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+          <button type="button" id="btnA4ArchiveCompleteLot" class="hidden" style="background:#e11d48; color:#fff; width:auto; padding:8px 12px; font-size:12px; font-weight:800;" onclick="archiveCompletedLotFromReport()">
+            🗄️ Arkibkan Lot (40/40)
+          </button>
+          <button type="button" class="btn-primary" style="width:auto; padding:8px 14px; font-size:12px;" onclick="window.print()">🖨️ Cetak / Simpan PDF A4</button>
+          <button type="button" class="btn-icon" style="background:#f1f5f9; color:#0f172a; border-color:#cbd5e1;" onclick="closeA4ReportModal()">✕</button>
+        </div>
+      </div>
       <div id="a4PrintableContent" class="a4-sheet"></div>
     </div>
   </div>
@@ -1379,11 +2349,77 @@
   </div>
 
   <script>
-    const APP_VERSION = 'V3.20';
-    const STORAGE_KEY = 'pvd_stock_picker_v3_20';
-    const LEGACY_STORAGE_KEYS = ['pvd_stock_picker_v3_19', 'pvd_stock_picker_v3_18'];
+    const APP_VERSION = 'V3.21';
+    const STORAGE_KEY = 'pvd_stock_picker_v3_21';
+    const LEGACY_STORAGE_KEYS = ['pvd_stock_picker_v3_20', 'pvd_stock_picker_v3_19', 'pvd_stock_picker_v3_18'];
     const DEFAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwEd-7Hf7W7uDcB2hv5kr4lvhBGkbVcYzmHChbA3uUaIusVdfecxe0t5nFxozP3hwK_UQ/exec';
-    const SYNC_DEBOUNCE_MS = 350;
+    const SYNC_DEBOUNCE_MS = 1200;
+    const FETCH_TIMEOUT_MS = 20000;
+    const MAX_QUEUE_RETRIES = 4;
+
+    // ==========================================
+    // UTILITI KESELAMATAN & PEMADATAN DATA
+    // ==========================================
+    function escapeHtml(val) {
+      return String(val === undefined || val === null ? '' : val)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showErrorBanner(msg) {
+      const box = document.getElementById('globalErrorBanner');
+      const txt = document.getElementById('globalErrorText');
+      if (box && txt) {
+        txt.textContent = '⚠️ ' + msg;
+        box.classList.remove('hidden');
+      }
+    }
+
+    function hideErrorBanner() {
+      const box = document.getElementById('globalErrorBanner');
+      if (box) box.classList.add('hidden');
+    }
+
+    window.addEventListener('error', function(e) {
+      console.error('Global error:', e.error || e.message);
+      showErrorBanner('Ralat aplikasi dikesan. Data tempatan kekal selamat; sila muat semula jika perlu.');
+    });
+
+    window.addEventListener('unhandledrejection', function(e) {
+      console.error('Unhandled rejection:', e.reason);
+    });
+
+    function compactLotSets(setsObj) {
+      const out = {};
+      if (!setsObj || typeof setsObj !== 'object') return out;
+      for (let i = 1; i <= 40; i++) {
+        const s = setsObj[i] || setsObj[String(i)];
+        if (!s || typeof s !== 'object') continue;
+        const picked = !!s.picked;
+        const a7 = Array.isArray(s.a7)
+          ? Array.from(new Set(s.a7.map(function(n) { return parseInt(n, 10); }).filter(function(n) { return !isNaN(n); }))).sort(function(a, b) { return a - b; }).slice(0, 2)
+          : [];
+        const customEndRoll = (s.customEndRoll !== undefined && s.customEndRoll !== null && s.customEndRoll !== '')
+          ? parseInt(s.customEndRoll, 10)
+          : '';
+        const validCustomEnd = (!isNaN(customEndRoll) && customEndRoll >= ((i - 1) * 22 + 1) && customEndRoll < (i * 22))
+          ? customEndRoll
+          : '';
+        if (!picked && !a7.length && validCustomEnd === '') continue;
+        const entry = {
+          picked: picked,
+          date: picked ? String(s.date || '') : '',
+          a7: a7,
+          locked: !!(picked && s.locked)
+        };
+        if (validCustomEnd !== '') entry.customEndRoll = validCustomEnd;
+        out[String(i)] = entry;
+      }
+      return out;
+    }
 
     // ==========================================
     // SISTEM BUNYI & GETARAN (HAPTIC & AUDIO)
@@ -1404,7 +2440,7 @@
     }
 
     function triggerFeedback(type) {
-      if ("vibrate" in navigator) {
+      if ('vibrate' in navigator) {
         switch (type) {
           case 'tick':
             navigator.vibrate(35);
@@ -1472,14 +2508,16 @@
 
     function formatDateShort(isoStr) {
       if (!isoStr) return '';
-      const p = isoStr.split('-');
-      return p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0].slice(2)) : isoStr;
+      const clean = String(isoStr).split('T')[0];
+      const p = clean.split('-');
+      return p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0].slice(2)) : clean;
     }
 
     function formatDateFull(isoStr) {
       if (!isoStr) return '';
-      const p = isoStr.split('-');
-      return p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0]) : isoStr;
+      const clean = String(isoStr).split('T')[0];
+      const p = clean.split('-');
+      return p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0]) : clean;
     }
 
     function createInitialState() {
@@ -1492,8 +2530,34 @@
         lots: [],
         activeLotId: '',
         deletedLotNos: [],
-        deletedMasterKeys: []
+        deletedMasterKeys: [],
+        unlockedSetKeys: [],
+        syncQueue: [],
+        sheetStats: null
       };
+    }
+
+    function dedupeMastersList(list) {
+      const seen = new Set();
+      const out = [];
+      (Array.isArray(list) ? list : []).forEach(function(m, idx) {
+        if (!m) return;
+        const art = String(m.article || '').trim().toUpperCase();
+        const code = String(m.itemMaster || '').trim().toUpperCase();
+        const desc = String(m.description || '').trim();
+        if (!art && !code) return;
+        if (art === 'TIADA MASTER') return;
+        const key = art + '|' + code;
+        if (seen.has(key)) return;
+        seen.add(key);
+        out.push({
+          id: m.id || ('m_' + idx + '_' + encodeURIComponent(key)),
+          article: art,
+          itemMaster: code,
+          description: desc
+        });
+      });
+      return out;
     }
 
     function normalizeLoadedState(parsed) {
@@ -1501,9 +2565,23 @@
       if (!parsed || typeof parsed !== 'object') return base;
       const merged = Object.assign(base, parsed);
       merged.masters = Array.isArray(parsed.masters) ? dedupeMastersList(parsed.masters) : [];
-      merged.lots = Array.isArray(parsed.lots) ? parsed.lots : [];
-      merged.deletedLotNos = Array.isArray(parsed.deletedLotNos) ? parsed.deletedLotNos : [];
-      merged.deletedMasterKeys = Array.isArray(parsed.deletedMasterKeys) ? parsed.deletedMasterKeys : [];
+      merged.lots = Array.isArray(parsed.lots) ? parsed.lots.map(function(pl) {
+        return {
+          id: String(pl.id || ('lot_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5))),
+          lotNo: String(pl.lotNo || '').trim().toUpperCase(),
+          masterId: String(pl.masterId || ''),
+          length: String(pl.length || '').trim(),
+          location: String(pl.location || '').trim().toUpperCase(),
+          sets: compactLotSets(pl.sets)
+        };
+      }).filter(function(pl) { return pl.lotNo && pl.lotNo !== 'TIADA LOT'; }) : [];
+
+      merged.deletedLotNos = Array.isArray(parsed.deletedLotNos) ? Array.from(new Set(parsed.deletedLotNos.map(function(x) { return String(x || '').trim().toUpperCase(); }).filter(Boolean))) : [];
+      merged.deletedMasterKeys = Array.isArray(parsed.deletedMasterKeys) ? Array.from(new Set(parsed.deletedMasterKeys.filter(Boolean))) : [];
+      merged.unlockedSetKeys = Array.isArray(parsed.unlockedSetKeys) ? Array.from(new Set(parsed.unlockedSetKeys.filter(Boolean))) : [];
+      merged.syncQueue = Array.isArray(parsed.syncQueue) ? parsed.syncQueue.filter(function(j) { return j && j.payload; }) : [];
+      merged.sheetStats = (parsed.sheetStats && typeof parsed.sheetStats === 'object') ? parsed.sheetStats : null;
+
       merged.lots.forEach(function(pl) {
         if (merged.masters.length && !merged.masters.some(function(pm) { return pm.id === pl.masterId; })) {
           pl.masterId = merged.masters[0].id;
@@ -1535,6 +2613,7 @@
         if (!raw) return createInitialState();
         return normalizeLoadedState(JSON.parse(raw));
       } catch (e) {
+        console.error('loadState error:', e);
         return createInitialState();
       }
     }
@@ -1544,46 +2623,54 @@
     let modalA7SetIdx = null;
     let modalA7Temp = [];
     let modalDateSetIdx = null;
+    let modalRangeSetIdx = null;
     let editingLotId = null;
     let toastTimer = null;
     let selectedMasterArticleFilter = 'ALL';
     let editingMasterId = null;
     let lastCopiedRowsRef = [];
+    let activeReportLotId = null;
 
     // ==========================================
-    // DEBOUNCE & GILIRAN TUNGGAL SYNC (V3.20)
+    // DEBOUNCE & GILIRAN SYNC OFFLINE (V3.21)
     // ==========================================
-    let debounceSyncTimer = null;
-    let pendingSyncJob = null;
+    const debounceTimersByLot = {};
     let isSyncWorkerRunning = false;
-
-    function dedupeMastersList(list) {
-      const seen = new Set();
-      const out = [];
-      (Array.isArray(list) ? list : []).forEach(function(m, idx) {
-        if (!m) return;
-        const art = String(m.article || '').trim().toUpperCase();
-        const code = String(m.itemMaster || '').trim().toUpperCase();
-        const desc = String(m.description || '').trim();
-        if (!art && !code) return;
-        if (art === 'TIADA MASTER') return;
-        const key = art + '|' + code;
-        if (seen.has(key)) return;
-        seen.add(key);
-        out.push({
-          id: m.id || ('m_' + idx + '_' + encodeURIComponent(key)),
-          article: art,
-          itemMaster: code,
-          description: desc
-        });
-      });
-      return out;
-    }
+    let retryTimer = null;
 
     function saveState() {
       try {
+        // Padatkan set kosong setiap kali simpan untuk kekalkan saiz localStorage kecil
+        state.lots.forEach(function(l) {
+          l.sets = compactLotSets(l.sets);
+        });
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {}
+        return true;
+      } catch (e) {
+        console.error('saveState gagal:', e);
+        showErrorBanner('Storan pelayar hampir penuh! Sila muat turun Backup JSON dan arkibkan lot yang sudah lengkap.');
+        return false;
+      }
+    }
+
+    function getLocalStorageSizeKB() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || '';
+        return Math.max(1, Math.round((raw.length * 2) / 1024));
+      } catch (e) {
+        return 0;
+      }
+    }
+
+    async function fetchWithTimeout(url, options, timeoutMs) {
+      const controller = new AbortController();
+      const id = setTimeout(function() { controller.abort(); }, timeoutMs || FETCH_TIMEOUT_MS);
+      try {
+        const opts = Object.assign({}, options || {}, { signal: controller.signal });
+        return await fetch(url, opts);
+      } finally {
+        clearTimeout(id);
+      }
     }
 
     function getSortedLotsAscending() {
@@ -1633,12 +2720,14 @@
     function getLotStats(lot) {
       let pickedCount = 0;
       let totalRolls = 0;
+      let maxPossibleRolls = 0;
       let a7Count = 0;
       let latestDate = '';
-      const sets = lot.sets || {};
+      const sets = (lot && lot.sets) ? lot.sets : {};
       for (let i = 1; i <= 40; i++) {
-        const s = sets[i];
+        const s = sets[i] || sets[String(i)];
         const r = getSetRange(i, s);
+        maxPossibleRolls += r.count;
         if (s && s.picked) {
           pickedCount++;
           totalRolls += r.count;
@@ -1651,6 +2740,7 @@
       return {
         pickedCount: pickedCount,
         totalRolls: totalRolls,
+        maxPossibleRolls: maxPossibleRolls,
         a7Count: a7Count,
         isComplete: pickedCount === 40,
         completedDate: pickedCount === 40 ? (latestDate || getTodayISO()) : null
@@ -1670,6 +2760,10 @@
     let currentSyncVisualState = 'offline';
     let currentSyncDetail = '';
 
+    function hasPendingSyncWork() {
+      return Object.keys(debounceTimersByLot).length > 0 || (Array.isArray(state.syncQueue) && state.syncQueue.length > 0) || isSyncWorkerRunning;
+    }
+
     function applySyncIndicators(visualState, detailText) {
       if (visualState) currentSyncVisualState = visualState;
       if (typeof detailText === 'string') currentSyncDetail = detailText;
@@ -1681,7 +2775,13 @@
       const timeText = document.getElementById('gridSyncTimeText');
 
       const hasUrl = !!(state.sheetUrl && state.sheetUrl.trim());
-      const effectiveState = !hasUrl ? 'offline' : (currentSyncVisualState || (state.lastSyncText ? 'synced' : 'ready'));
+      const qLen = Array.isArray(state.syncQueue) ? state.syncQueue.length : 0;
+      const isOfflineNet = (typeof navigator !== 'undefined' && navigator.onLine === false);
+
+      let effectiveState = !hasUrl ? 'offline' : (currentSyncVisualState || (state.lastSyncText ? 'synced' : 'ready'));
+      if (hasUrl && qLen > 0 && effectiveState !== 'error') {
+        effectiveState = 'syncing';
+      }
 
       if (pill) {
         pill.classList.remove('synced', 'syncing', 'error');
@@ -1693,10 +2793,12 @@
       if (pillText) {
         if (!hasUrl) {
           pillText.textContent = 'Offline';
+        } else if (isOfflineNet && qLen > 0) {
+          pillText.textContent = 'Offline (' + qLen + ' tertunda)';
         } else if (effectiveState === 'syncing') {
-          pillText.textContent = 'Syncing...';
+          pillText.textContent = qLen > 0 ? ('Syncing (' + qLen + ')...') : 'Syncing...';
         } else if (effectiveState === 'error') {
-          pillText.textContent = 'Sync Gagal';
+          pillText.textContent = qLen > 0 ? ('Sync Tertunda (' + qLen + ')') : 'Sync Gagal';
         } else if (effectiveState === 'synced') {
           pillText.textContent = state.lastSyncText ? ('Sheet Sync ✓ • ' + state.lastSyncText) : 'Sheet Sync ✓';
         } else {
@@ -1714,29 +2816,72 @@
       if (bannerText) {
         if (!hasUrl) {
           bannerText.textContent = '☁️ Google Sheet: Mod Offline (Tetapkan URL di Master & Lot)';
+        } else if (isOfflineNet && qLen > 0) {
+          bannerText.textContent = '📡 Tiada internet — ' + qLen + ' perubahan disimpan dalam giliran offline';
         } else if (effectiveState === 'syncing') {
-          bannerText.textContent = '☁️ Google Sheet: Sedang menyelaraskan data...';
+          bannerText.textContent = '☁️ Google Sheet: Sedang menyelaraskan data' + (qLen > 0 ? ' (' + qLen + ' giliran)' : '...');
         } else if (effectiveState === 'error') {
-          bannerText.textContent = '☁️ Google Sheet: Gagal sync — semak URL / akses Web App';
+          bannerText.textContent = '☁️ Google Sheet: Sync tertunda (' + qLen + ' giliran) — tekan Sync untuk cuba semula';
         } else if (effectiveState === 'synced') {
           bannerText.textContent = '☁️ Google Sheet: Sync dengan data Sheet' + (currentSyncDetail ? ' (' + currentSyncDetail + ')' : '');
         } else {
-          bannerText.textContent = '☁️ Google Sheet: Disambungkan (' + (state.autoSyncSheet ? 'Auto-Sync Debounce' : 'Mod Manual') + ')';
+          bannerText.textContent = '☁️ Google Sheet: Disambungkan (' + (state.autoSyncSheet ? 'Auto-Sync + Offline Queue' : 'Mod Manual') + ')';
         }
       }
 
       if (timeText) {
         timeText.textContent = state.lastSyncText ? ('Sync ' + state.lastSyncText) : (hasUrl ? 'Sedia' : 'Lokal');
       }
+
+      renderHealthPanel();
     }
 
     function updateSheetStatusLabel() {
       const el = document.getElementById('sheetStatusText');
       const modeTag = (state.sheetUrl && state.autoSyncSheet) ? 'Auto-Sync' : (state.sheetUrl ? 'Manual' : 'Offline');
       if (el) {
-        el.textContent = '880 Roll • 40 Set × 22 • ' + modeTag;
+        el.textContent = '40 Set × 22 • ' + modeTag + ' • ' + state.lots.length + ' Lot';
       }
       applySyncIndicators(state.sheetUrl ? (state.lastSyncText ? 'synced' : 'ready') : 'offline', currentSyncDetail);
+    }
+
+    function renderHealthPanel() {
+      const kbEl = document.getElementById('healthStorageKB');
+      const qEl = document.getElementById('healthQueueCount');
+      const actEl = document.getElementById('healthSheetActiveRows');
+      const archEl = document.getElementById('healthSheetArchiveRows');
+      const warnEl = document.getElementById('healthWarningBox');
+      const qCtrl = document.getElementById('queueControlRow');
+
+      const kb = getLocalStorageSizeKB();
+      const qLen = Array.isArray(state.syncQueue) ? state.syncQueue.length : 0;
+
+      if (kbEl) kbEl.textContent = kb + ' KB / ~5000 KB';
+      if (qEl) qEl.textContent = qLen + ' kerja';
+
+      const stats = state.sheetStats;
+      if (actEl) actEl.textContent = stats && typeof stats.activeLogRows === 'number' ? (stats.activeLogRows + ' baris') : 'Belum tarik';
+      if (archEl) archEl.textContent = stats && typeof stats.archiveLogRows === 'number' ? (stats.archiveLogRows + ' baris') : 'Belum tarik';
+
+      if (qCtrl) {
+        qCtrl.classList.toggle('hidden', qLen === 0);
+      }
+
+      if (warnEl) {
+        const warns = [];
+        if (stats && stats.activeLogRows > 2500) {
+          warns.push('Log_PVD aktif sudah melebihi ' + stats.activeLogRows + ' baris. Sila arkibkan lot yang sudah lengkap (40/40) supaya sync kekal pantas.');
+        }
+        if (kb > 2500) {
+          warns.push('Storan pelayar sudah mencapai ' + kb + ' KB. Disyorkan muat turun Backup JSON.');
+        }
+        if (warns.length) {
+          warnEl.textContent = '⚠️ ' + warns.join(' ');
+          warnEl.classList.remove('hidden');
+        } else {
+          warnEl.classList.add('hidden');
+        }
+      }
     }
 
     function buildPayloadForLots(lotsList, includeAllMasters) {
@@ -1744,6 +2889,8 @@
         return l && String(l.lotNo || '').trim() && String(l.lotNo).trim() !== 'TIADA LOT';
       });
       const targetLotNos = validLots.map(function(l) { return l.lotNo; });
+      const targetLotSet = new Set(targetLotNos);
+
       const lotsMeta = validLots.map(function(lot) {
         const m = getMasterById(lot.masterId);
         return {
@@ -1761,7 +2908,7 @@
       validLots.forEach(function(lot) {
         const master = getMasterById(lot.masterId);
         for (let i = 1; i <= 40; i++) {
-          const s = lot.sets ? lot.sets[i] : null;
+          const s = lot.sets ? (lot.sets[i] || lot.sets[String(i)]) : null;
           if (!s || !s.picked) continue;
           const range = getSetRange(i, s);
           logRows.push({
@@ -1802,125 +2949,288 @@
         }
       });
 
+      const unlockedForTargets = (state.unlockedSetKeys || []).filter(function(k) {
+        const lotPart = String(k || '').split('|')[0];
+        return targetLotSet.has(lotPart);
+      });
+
       const payload = {
         lotsMeta: lotsMeta,
         targetLotNos: targetLotNos,
         logRows: logRows
       };
-      if (includeAllMasters) {
+      if (unlockedForTargets.length > 0) {
+        payload.unlockedSetKeys = unlockedForTargets;
+      }
+      if (includeAllMasters && state.masters.length > 0) {
         payload.allMasters = dedupeMastersList(state.masters);
       }
       return { payload: payload, targetLotNos: targetLotNos, logRowsCount: logRows.length };
     }
 
-    async function drainSyncQueue() {
-      if (isSyncWorkerRunning) return;
-      isSyncWorkerRunning = true;
-      try {
-        while (pendingSyncJob) {
-          const job = pendingSyncJob;
-          pendingSyncJob = null;
-          const url = (state.sheetUrl || '').trim();
-          if (!url) continue;
+    // ==========================================
+    // PERSISTENT FIFO SYNC QUEUE ENGINE
+    // ==========================================
+    function enqueueSheetPost(job) {
+      const url = (state.sheetUrl || '').trim();
+      if (!url) return Promise.resolve(false);
 
-          applySyncIndicators('syncing', job.label || '');
+      if (!Array.isArray(state.syncQueue)) state.syncQueue = [];
+
+      const queueItem = {
+        id: 'q_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        queueKey: job.queueKey || ('misc_' + Date.now()),
+        type: job.type || 'sync',
+        payload: job.payload,
+        label: job.label || '',
+        detail: job.detail || '',
+        retries: 0,
+        createdAt: Date.now()
+      };
+
+      // Hanya gabungkan (replace) kerja dengan queueKey yang SAMA (cth: lot yang sama),
+      // JANGAN sesekali tindih lot lain, rename, master, atau arkib!
+      const existingIdx = state.syncQueue.findIndex(function(item) {
+        return item.queueKey === queueItem.queueKey && item.type === queueItem.type;
+      });
+      if (existingIdx !== -1 && (queueItem.type === 'lot_sync' || queueItem.type === 'master_sync')) {
+        state.syncQueue[existingIdx] = queueItem;
+      } else {
+        state.syncQueue.push(queueItem);
+      }
+      saveState();
+      applySyncIndicators('syncing', queueItem.label);
+      return drainSyncQueue();
+    }
+
+    async function sendPostToGas(url, payload) {
+      try {
+        const res = await fetchWithTimeout(url, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        }, FETCH_TIMEOUT_MS);
+
+        if (res.type === 'opaque') {
+          return { ok: true, opaque: true };
+        }
+        const text = await res.text();
+        let data = null;
+        try {
+          data = JSON.parse(text);
+        } catch (parseErr) {
+          if (res.ok) return { ok: true };
+          throw new Error('Respons server bukan JSON (HTTP ' + res.status + ')');
+        }
+        if (!data || data.ok === false) {
+          throw new Error((data && data.error) ? data.error : 'Server menolak data sync');
+        }
+        return data;
+      } catch (err) {
+        // Jika CORS disekat di persekitaran terhad, cuba sekali lagi hanya jika online & bukan timeout/server error
+        if (err && err.name !== 'AbortError' && String(err.message || '').indexOf('Server') === -1 && navigator.onLine !== false) {
           try {
-            await fetch(url, {
+            await fetchWithTimeout(url, {
               method: 'POST',
               mode: 'no-cors',
               headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify(job.payload)
-            });
+              body: JSON.stringify(payload)
+            }, FETCH_TIMEOUT_MS);
+            return { ok: true, opaque: true };
+          } catch (fallbackErr) {
+            throw fallbackErr;
+          }
+        }
+        throw err;
+      }
+    }
+
+    async function drainSyncQueue() {
+      if (isSyncWorkerRunning) return true;
+      const url = (state.sheetUrl || '').trim();
+      if (!url) return false;
+      if (!Array.isArray(state.syncQueue) || !state.syncQueue.length) {
+        applySyncIndicators(state.lastSyncText ? 'synced' : 'ready', currentSyncDetail);
+        return true;
+      }
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        applySyncIndicators('error', 'Offline');
+        return false;
+      }
+
+      isSyncWorkerRunning = true;
+      clearTimeout(retryTimer);
+      let allSucceeded = true;
+
+      try {
+        while (state.syncQueue.length > 0) {
+          const job = state.syncQueue[0];
+          applySyncIndicators('syncing', job.label || '');
+          try {
+            const resp = await sendPostToGas(url, job.payload);
+
+            // Berjaya — keluarkan dari giliran
+            state.syncQueue.shift();
+
+            // Bersihkan tombstones & unlocked keys yang sudah sah diproses server
+            if (job.payload && Array.isArray(job.payload.unlockedSetKeys) && job.payload.unlockedSetKeys.length) {
+              const sentUnlocked = new Set(job.payload.unlockedSetKeys);
+              state.unlockedSetKeys = (state.unlockedSetKeys || []).filter(function(k) { return !sentUnlocked.has(k); });
+            }
+            if (job.payload && Array.isArray(job.payload.deleteLotNos) && job.payload.deleteLotNos.length && !resp.opaque) {
+              const sentDel = new Set(job.payload.deleteLotNos);
+              state.deletedLotNos = (state.deletedLotNos || []).filter(function(x) { return !sentDel.has(x); });
+            }
+            if (resp && resp.stats) {
+              state.sheetStats = resp.stats;
+            }
+
             state.lastSyncText = new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' });
             saveState();
-            applySyncIndicators('synced', job.detail || job.label || '');
+            hideErrorBanner();
+            applySyncIndicators(state.syncQueue.length ? 'syncing' : 'synced', job.detail || job.label || '');
             updateSheetStatusLabel();
-            if (typeof job.onSuccess === 'function') {
-              job.onSuccess();
-            }
           } catch (err) {
-            console.error('Sync gagal:', err);
+            console.error('Sync job gagal:', job.label, err);
+            allSucceeded = false;
+            job.retries = (job.retries || 0) + 1;
+            saveState();
             applySyncIndicators('error', job.label || '');
-            if (typeof job.onError === 'function') {
-              job.onError(err);
+
+            if (job.retries <= MAX_QUEUE_RETRIES && navigator.onLine !== false) {
+              const delayMs = Math.min(15000, 2000 * Math.pow(2, job.retries - 1));
+              retryTimer = setTimeout(function() { drainSyncQueue(); }, delayMs);
+            } else {
+              showErrorBanner('Sync gagal untuk ' + (job.label || 'rekod') + ': ' + (err && err.message ? err.message : 'Masalah rangkaian') + '. Disimpan dalam giliran offline.');
             }
+            break;
           }
         }
       } finally {
         isSyncWorkerRunning = false;
+        renderHealthPanel();
       }
+      return allSucceeded;
     }
 
-    function enqueueSheetPost(job) {
-      const url = (state.sheetUrl || '').trim();
-      if (!url) return Promise.resolve(false);
-      return new Promise(function(resolve, reject) {
-        // Gabungkan kerja tertangguh jika belum bermula, atau rantai selepas kerja semasa
-        const wrappedJob = Object.assign({}, job, {
-          onSuccess: function() {
-            if (typeof job.onSuccess === 'function') job.onSuccess();
-            resolve(true);
-          },
-          onError: function(err) {
-            if (typeof job.onError === 'function') job.onError(err);
-            reject(err);
-          }
-        });
-        if (!isSyncWorkerRunning) {
-          pendingSyncJob = wrappedJob;
-        } else {
-          // Simpan snapshot terbaharu untuk pusingan seterusnya
-          pendingSyncJob = wrappedJob;
-        }
-        drainSyncQueue();
-      });
-    }
-
-    function scheduleDebouncedActiveLotSync() {
+    function scheduleDebouncedLotSync(targetLot) {
       if (!state.sheetUrl || !state.autoSyncSheet) return;
-      clearTimeout(debounceSyncTimer);
-      applySyncIndicators('syncing', 'Menunggu...');
-      debounceSyncTimer = setTimeout(function() {
-        const lot = getActiveLot();
-        const built = buildPayloadForLots([lot], true);
-        if (!built.targetLotNos.length) {
-          applySyncIndicators('ready', '');
-          return;
-        }
+      const lot = targetLot || getActiveLot();
+      if (!lot || !lot.id || !lot.lotNo || lot.lotNo === 'TIADA LOT') return;
+
+      const lotKey = lot.lotNo;
+      if (debounceTimersByLot[lotKey]) {
+        clearTimeout(debounceTimersByLot[lotKey]);
+      }
+      applySyncIndicators('syncing', 'Menunggu ' + lotKey + '...');
+
+      debounceTimersByLot[lotKey] = setTimeout(function() {
+        delete debounceTimersByLot[lotKey];
+        const freshLot = state.lots.find(function(l) { return l.id === lot.id; }) || lot;
+        if (!freshLot || !freshLot.lotNo || freshLot.lotNo === 'TIADA LOT') return;
+        const built = buildPayloadForLots([freshLot], false);
+        if (!built.targetLotNos.length) return;
         enqueueSheetPost({
+          type: 'lot_sync',
+          queueKey: 'lot:' + freshLot.lotNo,
           payload: built.payload,
-          label: lot.lotNo,
-          detail: lot.lotNo + ' • ' + built.logRowsCount + ' baris'
+          label: freshLot.lotNo,
+          detail: freshLot.lotNo + ' • ' + built.logRowsCount + ' baris'
         }).catch(function() {});
       }, SYNC_DEBOUNCE_MS);
     }
 
-    function flushActiveLotSyncNow(toastPrefix) {
-      clearTimeout(debounceSyncTimer);
+    function flushAllDebouncedLotSyncs() {
+      const pendingKeys = Object.keys(debounceTimersByLot);
+      pendingKeys.forEach(function(lotKey) {
+        clearTimeout(debounceTimersByLot[lotKey]);
+        delete debounceTimersByLot[lotKey];
+        const freshLot = state.lots.find(function(l) { return l.lotNo === lotKey; });
+        if (!freshLot) return;
+        const built = buildPayloadForLots([freshLot], false);
+        if (!built.targetLotNos.length) return;
+        enqueueSheetPost({
+          type: 'lot_sync',
+          queueKey: 'lot:' + freshLot.lotNo,
+          payload: built.payload,
+          label: freshLot.lotNo,
+          detail: freshLot.lotNo + ' • ' + built.logRowsCount + ' baris'
+        }).catch(function() {});
+      });
+    }
+
+    async function flushActiveLotSyncNow(toastPrefix) {
+      flushAllDebouncedLotSyncs();
       const url = (state.sheetUrl || '').trim();
       if (!url) {
         switchTab('master');
         showToast('Tetapkan Web App URL Google Sheet dahulu');
-        return Promise.resolve(false);
+        return false;
       }
       const lot = getActiveLot();
-      const built = buildPayloadForLots([lot], true);
-      if (!built.targetLotNos.length) {
-        showToast('Tiada lot aktif untuk diselaraskan');
-        return Promise.resolve(false);
+      if (lot && lot.id && lot.lotNo !== 'TIADA LOT') {
+        const built = buildPayloadForLots([lot], false);
+        if (built.targetLotNos.length) {
+          const ok = await enqueueSheetPost({
+            type: 'lot_sync',
+            queueKey: 'lot:' + lot.lotNo,
+            payload: built.payload,
+            label: lot.lotNo,
+            detail: lot.lotNo + ' • ' + built.logRowsCount + ' baris'
+          });
+          if (ok) {
+            showToast((toastPrefix || '✓ Lot ' + lot.lotNo + ' berjaya sync') + ' (' + built.logRowsCount + ' baris)');
+          } else {
+            showToast('Sync dimasukkan ke giliran offline');
+          }
+          return ok;
+        }
       }
-      return enqueueSheetPost({
-        payload: built.payload,
-        label: lot.lotNo,
-        detail: lot.lotNo + ' • ' + built.logRowsCount + ' baris'
-      }).then(function() {
-        showToast((toastPrefix || '✓ Lot ' + lot.lotNo + ' berjaya sync') + ' (' + built.logRowsCount + ' baris)');
-        return true;
-      }).catch(function() {
-        showToast('Gagal sync ke Google Sheet');
-        return false;
-      });
+      if (state.syncQueue.length > 0) {
+        const ok = await drainSyncQueue();
+        showToast(ok ? '✓ Semua giliran sync berjaya dihantar' : 'Sebahagian giliran masih menunggu rangkaian');
+        return ok;
+      }
+      showToast('Tiada lot aktif untuk diselaraskan');
+      return false;
     }
+
+    async function retrySyncQueueNow() {
+      if (!state.syncQueue.length) {
+        showToast('Tiada kerja tertunda dalam giliran');
+        return;
+      }
+      state.syncQueue.forEach(function(j) { j.retries = 0; });
+      saveState();
+      const ok = await drainSyncQueue();
+      showToast(ok ? '✓ Semua giliran sync berjaya dihantar' : 'Masih gagal sync — semak internet atau URL Apps Script');
+    }
+
+    function clearStuckSyncQueue() {
+      if (!confirm('Padam semua kerja tertunda dalam giliran sync? (Data tempatan masih kekal dan anda boleh tekan Hantar ke Google Sheet semula)')) return;
+      state.syncQueue = [];
+      saveState();
+      applySyncIndicators('ready', '');
+      showToast('Giliran sync dikosongkan');
+    }
+
+    window.addEventListener('online', function() {
+      if (state.syncQueue && state.syncQueue.length > 0) {
+        showToast('🌐 Internet kembali — menyambung sync tertunda...');
+        drainSyncQueue();
+      }
+    });
+
+    window.addEventListener('offline', function() {
+      applySyncIndicators('error', 'Offline');
+    });
+
+    document.addEventListener('visibilitychange', function() {
+      if (document.visibilityState === 'hidden') {
+        flushAllDebouncedLotSyncs();
+      }
+    });
 
     function showToast(msg, actionLabel, actionCallback) {
       const container = document.getElementById('toastContainer');
@@ -1989,7 +3299,10 @@
 
         document.getElementById('statSets').textContent = stats.pickedCount;
         document.getElementById('statRolls').textContent = stats.totalRolls;
+        const maxRollsEl = document.getElementById('statMaxRolls');
+        if (maxRollsEl) maxRollsEl.textContent = stats.maxPossibleRolls;
         document.getElementById('statA7').textContent = stats.a7Count;
+
         const progEl = document.getElementById('lotProgressFill');
         if (progEl) progEl.style.width = Math.round((stats.pickedCount / 40) * 100) + '%';
         document.getElementById('bottomSummaryText').textContent = stats.pickedCount + ' / 40 Set';
@@ -1997,7 +3310,7 @@
 
         const sortedLots = getSortedLotsAscending();
         const idx = sortedLots.findIndex(function(l) { return l.id === lot.id; });
-        const nextLot = sortedLots[(idx + 1) % sortedLots.length];
+        const nextLot = sortedLots.length > 0 ? sortedLots[(idx + 1) % sortedLots.length] : null;
         const nextBtnText = document.getElementById('nextLotBigBtnText');
         if (sortedLots.length > 1 && nextLot) {
           nextBtnText.textContent = 'Ke Lot Seterusnya (' + nextLot.lotNo + ') →';
@@ -2012,9 +3325,12 @@
 
         const container = document.getElementById('setsGridContainer');
         container.innerHTML = '';
+        const frag = document.createDocumentFragment();
 
         for (let i = 1; i <= 40; i++) {
-          const setData = (lot.sets && lot.sets[i]) ? lot.sets[i] : { picked: false, date: '', a7: [], locked: false };
+          const setData = (lot.sets && (lot.sets[i] || lot.sets[String(i)]))
+            ? (lot.sets[i] || lot.sets[String(i)])
+            : { picked: false, date: '', a7: [], locked: false };
           const range = getSetRange(i, setData);
           const hasA7 = Array.isArray(setData.a7) && setData.a7.length > 0;
 
@@ -2040,8 +3356,8 @@
 
           const topRightHtml = setData.picked
             ? '<div style="display:flex; align-items:center; gap:4px;">' +
-              (isLocked ? '<button type="button" class="lock-badge" onclick="event.stopPropagation(); toggleLockSet(' + i + ')" title="Buka kunci set">🔒</button>' : '') +
-              '<button type="button" class="date-chip" onclick="event.stopPropagation(); openDateModal(' + i + ')">📅 ' + formatDateShort(setData.date) + '</button>' +
+              (isLocked ? '<button type="button" class="lock-badge" data-lock-idx="' + i + '" title="Buka kunci set">🔒</button>' : '') +
+              '<button type="button" class="date-chip" data-date-idx="' + i + '">📅 ' + escapeHtml(formatDateShort(setData.date)) + '</button>' +
               '</div>'
             : '<span class="set-roll-hint">' + range.count + ' roll</span>';
 
@@ -2051,30 +3367,68 @@
                 '<span class="set-num">' + (setData.picked ? '✓ ' : '') + '#' + String(i).padStart(2, '0') + (isLocked ? ' • LOCKED' : '') + '</span>' +
                 topRightHtml +
               '</div>' +
-              '<div class="set-range mono">' + range.label + '</div>' +
+              '<div class="set-range mono">' + escapeHtml(range.label) + '</div>' +
             '</div>' +
-            '<button type="button" class="a7-btn' + (hasA7 ? ' has-a7' : '') + '" onclick="openA7Modal(' + i + ')">' + a7Text + '</button>';
+            '<button type="button" class="a7-btn' + (hasA7 ? ' has-a7' : '') + '" data-a7-idx="' + i + '">' + escapeHtml(a7Text) + '</button>';
+
+          const lockBtn = card.querySelector('[data-lock-idx]');
+          if (lockBtn) {
+            lockBtn.addEventListener('click', function(ev) {
+              ev.stopPropagation();
+              toggleLockSet(i);
+            });
+          }
+          const dateBtn = card.querySelector('[data-date-idx]');
+          if (dateBtn) {
+            dateBtn.addEventListener('click', function(ev) {
+              ev.stopPropagation();
+              openDateModal(i);
+            });
+          }
+          const a7Btn = card.querySelector('[data-a7-idx]');
+          if (a7Btn) {
+            a7Btn.addEventListener('click', function(ev) {
+              ev.stopPropagation();
+              openA7Modal(i);
+            });
+          }
 
           const toggleZone = card.querySelector('.set-toggle-zone');
           if (toggleZone) {
             let pressTimer = null;
             let longPressed = false;
-            const startPress = function() {
-              longPressed = false;
+            let startX = 0;
+            let startY = 0;
+
+            const cancelPress = function() {
               clearTimeout(pressTimer);
+              pressTimer = null;
+            };
+            toggleZone.addEventListener('contextmenu', function(ev) {
+              ev.preventDefault();
+            });
+            toggleZone.addEventListener('pointerdown', function(ev) {
+              if (ev.target && ev.target.closest('button')) return;
+              longPressed = false;
+              startX = ev.clientX || 0;
+              startY = ev.clientY || 0;
+              cancelPress();
               pressTimer = setTimeout(function() {
                 longPressed = true;
                 openRangeModal(i);
-              }, 480);
-            };
-            const cancelPress = function() {
-              clearTimeout(pressTimer);
-            };
-            toggleZone.addEventListener('pointerdown', startPress);
+              }, 520);
+            });
+            toggleZone.addEventListener('pointermove', function(ev) {
+              if (!pressTimer) return;
+              const dx = Math.abs((ev.clientX || 0) - startX);
+              const dy = Math.abs((ev.clientY || 0) - startY);
+              if (dx > 8 || dy > 8) cancelPress();
+            });
             toggleZone.addEventListener('pointerup', cancelPress);
             toggleZone.addEventListener('pointerleave', cancelPress);
             toggleZone.addEventListener('pointercancel', cancelPress);
-            toggleZone.addEventListener('click', function() {
+            toggleZone.addEventListener('click', function(ev) {
+              if (ev.target && ev.target.closest('button')) return;
               if (longPressed) {
                 longPressed = false;
                 return;
@@ -2083,37 +3437,59 @@
             });
           }
 
-          container.appendChild(card);
+          frag.appendChild(card);
         }
 
-        if (!container.children.length) {
+        if (!frag.childNodes.length) {
           container.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:24px; font-size:12px; color:var(--text-muted); background:var(--surface); border-radius:14px; border:1px dashed var(--border);">Tiada julat nombor sepadan dengan tapisan semasa.</div>';
+        } else {
+          container.appendChild(frag);
         }
 
         updateExcelBadge();
       } catch (err) {
-        console.error(err);
+        console.error('renderGrid error:', err);
+        showErrorBanner('Gagal memaparkan Grid: ' + err.message);
       }
     }
 
     function syncLotMetaToSheet(lot) {
-      if (!state.sheetUrl || !lot) return;
-      const built = buildPayloadForLots([lot], true);
+      if (!state.sheetUrl || !lot || !lot.lotNo || lot.lotNo === 'TIADA LOT') return;
+      const built = buildPayloadForLots([lot], false);
       enqueueSheetPost({
+        type: 'lot_sync',
+        queueKey: 'lot:' + lot.lotNo,
         payload: built.payload,
         label: lot.lotNo,
         detail: lot.lotNo + ' (Master_Lot)'
       }).catch(function() {});
     }
 
-    function syncCatalogToSheet() {
+    function syncCatalogToSheet(allowEmpty) {
       if (!state.sheetUrl) return;
       state.masters = dedupeMastersList(state.masters);
       enqueueSheetPost({
-        payload: { allMasters: state.masters },
+        type: 'master_sync',
+        queueKey: 'masters:all',
+        payload: {
+          allMasters: state.masters,
+          allowEmptyMasters: !!allowEmpty
+        },
         label: 'Master Item',
-        detail: 'Master Item'
+        detail: 'Master Item (' + state.masters.length + ')'
       }).catch(function() {});
+    }
+
+    function guardLockedSet(lot, setIdx) {
+      const s = lot && lot.sets ? (lot.sets[setIdx] || lot.sets[String(setIdx)]) : null;
+      if (s && s.picked && s.locked) {
+        triggerFeedback('error');
+        showToast('🔒 Set #' + String(setIdx).padStart(2, '0') + ' dikunci (sudah disalin ke Excel)', '🔓 Buka Kunci', function() {
+          toggleLockSet(setIdx);
+        });
+        return true;
+      }
+      return false;
     }
 
     function toggleSetPicked(setIdx) {
@@ -2122,18 +3498,14 @@
         openNewLotModal();
         return;
       }
+      if (guardLockedSet(lot, setIdx)) return;
+
       if (!lot.sets) lot.sets = {};
-      const prev = lot.sets[setIdx] || { picked: false, date: '', a7: [], locked: false, customEndRoll: '' };
-      if (prev.locked) {
-        triggerFeedback('error');
-        showToast('🔒 Set #' + String(setIdx).padStart(2, '0') + ' dikunci (sudah disalin ke Excel)', '🔓 Buka Kunci', function() {
-          toggleLockSet(setIdx);
-        });
-        return;
-      }
+      const prev = lot.sets[setIdx] || lot.sets[String(setIdx)] || { picked: false, date: '', a7: [], locked: false, customEndRoll: '' };
       const nowPicked = !prev.picked;
       triggerFeedback(nowPicked ? 'tick' : 'untick');
-      lot.sets[setIdx] = {
+
+      lot.sets[String(setIdx)] = {
         picked: nowPicked,
         date: nowPicked ? (prev.date || getTodayISO()) : '',
         a7: prev.a7 || [],
@@ -2142,7 +3514,7 @@
       };
       saveState();
       renderGrid();
-      scheduleDebouncedActiveLotSync();
+      scheduleDebouncedLotSync(lot);
 
       const stats = getLotStats(lot);
       if (nowPicked && stats.isComplete) {
@@ -2154,9 +3526,15 @@
 
     /* ==================== A7 MODAL ==================== */
     function openA7Modal(setIdx) {
-      modalA7SetIdx = setIdx;
       const lot = getActiveLot();
-      const setData = (lot.sets && lot.sets[setIdx]) ? lot.sets[setIdx] : { picked: false, date: '', a7: [] };
+      if (!lot.id) {
+        openNewLotModal();
+        return;
+      }
+      if (guardLockedSet(lot, setIdx)) return;
+
+      modalA7SetIdx = setIdx;
+      const setData = (lot.sets && (lot.sets[setIdx] || lot.sets[String(setIdx)])) || { picked: false, date: '', a7: [] };
       modalA7Temp = (setData.a7 || []).slice();
 
       const range = getSetRange(setIdx, setData);
@@ -2172,7 +3550,7 @@
 
     function renderA7RollsGrid() {
       const lot = getActiveLot();
-      const setData = (lot.sets && lot.sets[modalA7SetIdx]) ? lot.sets[modalA7SetIdx] : null;
+      const setData = (lot.sets && (lot.sets[modalA7SetIdx] || lot.sets[String(modalA7SetIdx)])) || null;
       const range = getSetRange(modalA7SetIdx, setData);
       const grid = document.getElementById('a7RollsGrid');
       grid.innerHTML = '';
@@ -2182,6 +3560,7 @@
         ? '<b style="color:#d97706;">Had maksimum 2 roll A7 dipilih.</b> Nyah-pilih jika mahu tukar.'
         : 'Pilih sehingga 2 nombor roll <b>-A7</b> dalam julat ini (' + modalA7Temp.length + '/2 dipilih).';
 
+      const frag = document.createDocumentFragment();
       for (let r = range.start; r <= range.end; r++) {
         const selected = modalA7Temp.indexOf(r) !== -1;
         const btn = document.createElement('button');
@@ -2200,8 +3579,9 @@
           }
           renderA7RollsGrid();
         };
-        grid.appendChild(btn);
+        frag.appendChild(btn);
       }
+      grid.appendChild(frag);
     }
 
     function clearA7ForCurrentSet() {
@@ -2212,10 +3592,11 @@
 
     function saveA7Selection() {
       const lot = getActiveLot();
+      if (!lot.id || !modalA7SetIdx) return;
       if (!lot.sets) lot.sets = {};
-      const prev = lot.sets[modalA7SetIdx] || { picked: false, date: '', a7: [], locked: false };
+      const prev = lot.sets[modalA7SetIdx] || lot.sets[String(modalA7SetIdx)] || { picked: false, date: '', a7: [], locked: false };
       const autoPick = modalA7Temp.length > 0 ? true : prev.picked;
-      lot.sets[modalA7SetIdx] = {
+      lot.sets[String(modalA7SetIdx)] = {
         picked: autoPick,
         date: autoPick ? (prev.date || getTodayISO()) : '',
         a7: modalA7Temp.slice(),
@@ -2226,15 +3607,18 @@
       saveState();
       closeA7Modal();
       renderGrid();
-      scheduleDebouncedActiveLotSync();
+      scheduleDebouncedLotSync(lot);
       showToast(modalA7Temp.length ? 'Disimpan ' + modalA7Temp.length + ' roll A7' : 'Rekod A7 dikosongkan');
     }
 
     /* ==================== DATE MODAL ==================== */
     function openDateModal(setIdx) {
-      modalDateSetIdx = setIdx;
       const lot = getActiveLot();
-      const setData = (lot.sets && lot.sets[setIdx]) ? lot.sets[setIdx] : { picked: true, date: getTodayISO(), a7: [] };
+      if (!lot.id) return;
+      if (guardLockedSet(lot, setIdx)) return;
+
+      modalDateSetIdx = setIdx;
+      const setData = (lot.sets && (lot.sets[setIdx] || lot.sets[String(setIdx)])) || { picked: true, date: getTodayISO(), a7: [] };
       const range = getSetRange(setIdx, setData);
       document.getElementById('dateModalTitle').textContent = 'Tarikh Set ' + range.label;
       document.getElementById('dateModalInput').value = setData.date || getTodayISO();
@@ -2253,11 +3637,11 @@
 
     function saveDateModal() {
       const val = document.getElementById('dateModalInput').value;
-      if (!val) return;
       const lot = getActiveLot();
+      if (!val || !lot.id || !modalDateSetIdx) return;
       if (!lot.sets) lot.sets = {};
-      const prev = lot.sets[modalDateSetIdx] || { picked: true, date: val, a7: [], locked: false };
-      lot.sets[modalDateSetIdx] = {
+      const prev = lot.sets[modalDateSetIdx] || lot.sets[String(modalDateSetIdx)] || { picked: true, date: val, a7: [], locked: false };
+      lot.sets[String(modalDateSetIdx)] = {
         picked: true,
         date: val,
         a7: prev.a7 || [],
@@ -2268,17 +3652,21 @@
       saveState();
       closeDateModal();
       renderGrid();
-      scheduleDebouncedActiveLotSync();
+      scheduleDebouncedLotSync(lot);
       showToast('Tarikh dikemas kini: ' + formatDateShort(val));
     }
 
     /* ==================== SET RANGE MODAL (PARTIAL ROLLS) ==================== */
-    let modalRangeSetIdx = null;
-
     function openRangeModal(setIdx) {
-      modalRangeSetIdx = setIdx;
       const lot = getActiveLot();
-      const setData = (lot.sets && lot.sets[setIdx]) ? lot.sets[setIdx] : { picked: false, date: '', a7: [] };
+      if (!lot.id) {
+        openNewLotModal();
+        return;
+      }
+      if (guardLockedSet(lot, setIdx)) return;
+
+      modalRangeSetIdx = setIdx;
+      const setData = (lot.sets && (lot.sets[setIdx] || lot.sets[String(setIdx)])) || { picked: false, date: '', a7: [] };
       const range = getSetRange(setIdx, setData);
 
       triggerFeedback('a7');
@@ -2317,8 +3705,8 @@
     }
 
     function saveRangeModal() {
-      if (!modalRangeSetIdx) return;
       const lot = getActiveLot();
+      if (!modalRangeSetIdx || !lot.id) return;
       if (!lot.sets) lot.sets = {};
       const defaultStart = (modalRangeSetIdx - 1) * 22 + 1;
       const defaultEnd = modalRangeSetIdx * 22;
@@ -2328,9 +3716,9 @@
         showToast('Masukkan no. roll tamat antara ' + defaultStart + ' hingga ' + defaultEnd);
         return;
       }
-      const prev = lot.sets[modalRangeSetIdx] || { picked: false, date: '', a7: [], locked: false };
+      const prev = lot.sets[modalRangeSetIdx] || lot.sets[String(modalRangeSetIdx)] || { picked: false, date: '', a7: [], locked: false };
       const nextCustomEnd = (endVal === defaultEnd) ? '' : endVal;
-      lot.sets[modalRangeSetIdx] = {
+      lot.sets[String(modalRangeSetIdx)] = {
         picked: prev.picked,
         date: prev.date || '',
         a7: (prev.a7 || []).filter(function(r) { return r >= defaultStart && r <= endVal; }),
@@ -2341,7 +3729,7 @@
       saveState();
       closeRangeModal();
       renderGrid();
-      scheduleDebouncedActiveLotSync();
+      scheduleDebouncedLotSync(lot);
       showToast('Julat Set #' + String(modalRangeSetIdx).padStart(2, '0') + ' dikemas kini (' + (endVal - defaultStart + 1) + ' roll)');
     }
 
@@ -2366,6 +3754,8 @@
     }
 
     function openLotSheet() {
+      const inp = document.getElementById('lotSheetSearchInput');
+      if (inp) inp.value = '';
       renderLotSheetList();
       document.getElementById('lotSheetModal').classList.remove('hidden');
     }
@@ -2373,9 +3763,15 @@
     function renderLotSheetList() {
       const list = document.getElementById('lotSheetList');
       list.innerHTML = '';
+      const q = (document.getElementById('lotSheetSearchInput') ? document.getElementById('lotSheetSearchInput').value : '').trim().toUpperCase();
+      const frag = document.createDocumentFragment();
 
       getSortedLotsAscending().forEach(function(lot) {
         const master = getMasterById(lot.masterId);
+        if (q) {
+          const hay = (lot.lotNo + ' ' + master.article + ' ' + (lot.location || '')).toUpperCase();
+          if (hay.indexOf(q) === -1) return;
+        }
         const stats = getLotStats(lot);
         const isActive = lot.id === state.activeLotId;
 
@@ -2385,13 +3781,13 @@
         btn.style.cssText = 'width:100%; text-align:left; display:flex; flex-direction:row; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px;';
 
         const locTag = lot.location
-          ? '<span style="background:var(--surface); border:1px solid var(--border); padding:2px 7px; border-radius:6px; font-size:11px; font-weight:800;">' + lot.location + '</span>'
+          ? '<span style="background:var(--surface); border:1px solid var(--border); padding:2px 7px; border-radius:6px; font-size:11px; font-weight:800;">' + escapeHtml(lot.location) + '</span>'
           : '';
 
         btn.innerHTML =
           '<div style="flex:1; min-width:0;">' +
             '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
-              '<span style="background:var(--primary); color:#fff; padding:2px 8px; border-radius:6px; font-size:11px; font-weight:800;">' + master.article + '</span>' +
+              '<span style="background:var(--primary); color:#fff; padding:2px 8px; border-radius:6px; font-size:11px; font-weight:800;">' + escapeHtml(master.article) + '</span>' +
               locTag +
               (stats.isComplete ? '<span style="color:var(--primary); font-size:10px; font-weight:800;">✓ LENGKAP</span>' : '') +
             '</div>' +
@@ -2399,7 +3795,7 @@
             '<div style="font-size:11.5px; font-weight:800; margin-top:3px; color:' + (isActive ? 'var(--primary)' : 'var(--text-muted)') + ';">' + (isActive ? '● AKTIF' : 'Pilih →') + '</div>' +
           '</div>' +
           '<div style="flex-shrink:0; display:flex; align-items:center; justify-content:flex-end; padding-left:6px;">' +
-            '<span class="mono" style="font-size:24px; font-weight:900; color:#e11d48; letter-spacing:-0.4px; line-height:1;">' + lot.lotNo + '</span>' +
+            '<span class="mono" style="font-size:24px; font-weight:900; color:#e11d48; letter-spacing:-0.4px; line-height:1;">' + escapeHtml(lot.lotNo) + '</span>' +
           '</div>';
 
         btn.onclick = function() {
@@ -2408,8 +3804,14 @@
           closeLotSheet();
           renderGrid();
         };
-        list.appendChild(btn);
+        frag.appendChild(btn);
       });
+
+      if (!frag.childNodes.length) {
+        list.innerHTML = '<div style="text-align:center; padding:18px; font-size:12px; color:var(--text-muted);">Tiada lot sepadan.</div>';
+      } else {
+        list.appendChild(frag);
+      }
     }
 
     function closeLotSheet() {
@@ -2447,7 +3849,10 @@
 
     function openEditLotModal(lotId) {
       const lot = state.lots.find(function(l) { return l.id === lotId; });
-      if (!lot) return;
+      if (!lot) {
+        openNewLotModal();
+        return;
+      }
       editingLotId = lot.id;
       document.getElementById('lotModalTitle').textContent = 'Edit Lot & Item Master';
       populateLotMasterSelect(lot.masterId);
@@ -2464,38 +3869,72 @@
 
     function saveLotModal() {
       const masterId = document.getElementById('lotModalMasterSelect').value;
-      const lotNo = document.getElementById('lotModalNumberInput').value.trim().toUpperCase();
+      const lotNo = document.getElementById('lotModalNumberInput').value.trim().toUpperCase().replace(/-A7$/i, '');
       const lengthVal = document.getElementById('lotModalLengthInput').value.trim();
       const locationVal = document.getElementById('lotModalLocationInput').value.trim().toUpperCase();
-      if (!lotNo) {
+
+      if (!lotNo || lotNo === 'TIADA LOT') {
         triggerFeedback('error');
-        showToast('Sila masukkan No. Lot');
+        showToast('Sila masukkan No. Lot yang sah');
         return;
       }
+
+      // Halang pertindihan No. Lot
+      const duplicate = state.lots.find(function(l) {
+        return l.lotNo === lotNo && l.id !== editingLotId;
+      });
+      if (duplicate) {
+        triggerFeedback('error');
+        showToast('No. Lot ' + lotNo + ' sudah wujud dalam senarai aktif!');
+        return;
+      }
+
+      let renamedFrom = '';
+      let targetLot = null;
 
       if (editingLotId) {
         const lot = state.lots.find(function(l) { return l.id === editingLotId; });
         if (lot) {
+          if (lot.lotNo && lot.lotNo !== lotNo) {
+            renamedFrom = lot.lotNo;
+          }
           lot.masterId = masterId;
           lot.lotNo = lotNo;
           lot.length = lengthVal;
           lot.location = locationVal;
-          showToast('Lot ' + lotNo + ' dikemas kini');
+          targetLot = lot;
+          showToast(renamedFrom ? ('Lot ' + renamedFrom + ' ditukar ke ' + lotNo) : ('Lot ' + lotNo + ' dikemas kini'));
         }
       } else {
         const newId = 'lot_' + Date.now();
         if (Array.isArray(state.deletedLotNos)) {
           state.deletedLotNos = state.deletedLotNos.filter(function(x) { return x !== lotNo; });
         }
-        state.lots.unshift({ id: newId, lotNo: lotNo, masterId: masterId, length: lengthVal, location: locationVal, sets: {} });
+        targetLot = { id: newId, lotNo: lotNo, masterId: masterId, length: lengthVal, location: locationVal, sets: {} };
+        state.lots.unshift(targetLot);
         state.activeLotId = newId;
         showToast('Lot baru ' + lotNo + ' ditambah');
       }
 
       triggerFeedback('tick');
       saveState();
-      syncLotMetaToSheet(getActiveLot());
+
+      if (renamedFrom && state.sheetUrl) {
+        const built = buildPayloadForLots([targetLot], false);
+        built.payload.renameLot = { from: renamedFrom, to: lotNo };
+        enqueueSheetPost({
+          type: 'lot_rename',
+          queueKey: 'rename:' + renamedFrom + '->' + lotNo,
+          payload: built.payload,
+          label: 'Tukar ' + renamedFrom + ' → ' + lotNo,
+          detail: 'Ditukar ke ' + lotNo
+        }).catch(function() {});
+      } else if (targetLot) {
+        syncLotMetaToSheet(targetLot);
+      }
+
       closeLotModal();
+      updateSheetStatusLabel();
       if (currentTab === 'grid') renderGrid();
       if (currentTab === 'master') renderMasterAndLots();
       if (currentTab === 'excel') renderExcelPreview();
@@ -2524,46 +3963,96 @@
       document.getElementById('sheetWebhookInput').value = state.sheetUrl || '';
       const cb = document.getElementById('autoSyncSheetCheckbox');
       if (cb) cb.checked = state.autoSyncSheet !== false;
+
+      const countBadge = document.getElementById('activeLotsCountBadge');
+      if (countBadge) countBadge.textContent = state.lots.length;
+
+      const lotsQuery = (document.getElementById('searchLotsInput') ? document.getElementById('searchLotsInput').value : '').trim().toUpperCase();
+      const lotsStatusFilter = document.getElementById('filterLotsStatusSelect') ? document.getElementById('filterLotsStatusSelect').value : 'all';
+
       const lotsContainer = document.getElementById('lotsListContainer');
       lotsContainer.innerHTML = '';
+      const lotsFrag = document.createDocumentFragment();
 
       getSortedLotsAscending().forEach(function(lot) {
         const master = getMasterById(lot.masterId);
         const stats = getLotStats(lot);
+
+        if (lotsStatusFilter === 'active' && stats.isComplete) return;
+        if (lotsStatusFilter === 'complete' && !stats.isComplete) return;
+        if (lotsQuery) {
+          const hay = (lot.lotNo + ' ' + master.article + ' ' + (lot.location || '') + ' ' + (lot.length || '')).toUpperCase();
+          if (hay.indexOf(lotsQuery) === -1) return;
+        }
+
         const isActive = lot.id === state.activeLotId;
 
         const card = document.createElement('div');
         card.className = 'list-item' + (isActive ? ' active-lot' : '');
 
         const statusBadge = stats.isComplete
-          ? '<span style="background:var(--primary); color:#fff; padding:2px 6px; border-radius:6px; font-size:10px; font-weight:800;">✓ LENGKAP (' + formatDateShort(stats.completedDate) + ')</span>'
+          ? '<span style="background:var(--primary); color:#fff; padding:2px 6px; border-radius:6px; font-size:10px; font-weight:800;">✓ LENGKAP (' + escapeHtml(formatDateShort(stats.completedDate)) + ')</span>'
           : '<span style="font-size:10px; font-weight:700; color:var(--text-muted);">DALAM PROSES</span>';
 
-        const deleteBtnHtml = '<button type="button" onclick="deleteLot(\'' + lot.id + '\')" style="background:transparent; color:var(--danger); padding:6px; font-size:13px;">🗑️</button>';
-
-        card.innerHTML =
-          '<div class="list-item-info">' +
-            '<div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">' +
-              '<span class="mono" style="font-size:14px; font-weight:800;">' + lot.lotNo + '</span>' +
-              '<span style="background:var(--surface); border:1px solid var(--border); padding:2px 6px; border-radius:6px; font-size:11px; font-weight:800;">' + master.article + '</span>' +
-              statusBadge +
-            '</div>' +
-            '<div style="font-size:11px; color:var(--text-muted); margin-top:4px;">Diambil: <b>' + stats.pickedCount + '/40</b> Set (' + stats.totalRolls + ' roll) • A7: <b>' + stats.a7Count + '</b></div>' +
-            ((lot.length || lot.location) ? '<div style="font-size:10.5px; color:var(--text-muted); margin-top:2px;">Lenght: <b>' + (lot.length || '-') + '</b> • Location: <b>' + (lot.location || '-') + '</b></div>' : '') +
+        const infoDiv = document.createElement('div');
+        infoDiv.className = 'list-item-info';
+        infoDiv.innerHTML =
+          '<div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">' +
+            '<span class="mono" style="font-size:14px; font-weight:800;">' + escapeHtml(lot.lotNo) + '</span>' +
+            '<span style="background:var(--surface); border:1px solid var(--border); padding:2px 6px; border-radius:6px; font-size:11px; font-weight:800;">' + escapeHtml(master.article) + '</span>' +
+            statusBadge +
           '</div>' +
-          '<div class="list-item-actions">' +
-            '<button type="button" onclick="openA4ReportModal(\'' + lot.id + '\')" style="background:var(--primary-soft); color:var(--primary); border:1px solid var(--primary-border); padding:7px 9px; font-size:12px;">📄 A4</button>' +
-            '<button type="button" onclick="openEditLotModal(\'' + lot.id + '\')" style="background:var(--surface); color:var(--text); border:1px solid var(--border); padding:7px 9px; font-size:12px;">✏️ Edit</button>' +
-            '<button type="button" onclick="activateLotAndGoGrid(\'' + lot.id + '\')" style="background:var(--primary); color:#fff; padding:7px 11px; font-size:12px;">Buka</button>' +
-            deleteBtnHtml +
-          '</div>';
+          '<div style="font-size:11px; color:var(--text-muted); margin-top:4px;">Diambil: <b>' + stats.pickedCount + '/40</b> Set (' + stats.totalRolls + ' roll) • A7: <b>' + stats.a7Count + '</b></div>' +
+          ((lot.length || lot.location) ? '<div style="font-size:10.5px; color:var(--text-muted); margin-top:2px;">Lenght: <b>' + escapeHtml(lot.length || '-') + '</b> • Location: <b>' + escapeHtml(lot.location || '-') + '</b></div>' : '');
 
-        lotsContainer.appendChild(card);
+        const actionsDiv = document.createElement('div');
+        actionsDiv.className = 'list-item-actions';
+
+        const btnA4 = document.createElement('button');
+        btnA4.type = 'button';
+        btnA4.style.cssText = 'background:var(--primary-soft); color:var(--primary); border:1px solid var(--primary-border); padding:7px 9px; font-size:12px;';
+        btnA4.textContent = '📄 A4';
+        btnA4.onclick = function() { openA4ReportModal(lot.id); };
+
+        const btnEdit = document.createElement('button');
+        btnEdit.type = 'button';
+        btnEdit.style.cssText = 'background:var(--surface); color:var(--text); border:1px solid var(--border); padding:7px 9px; font-size:12px;';
+        btnEdit.textContent = '✏️ Edit';
+        btnEdit.onclick = function() { openEditLotModal(lot.id); };
+
+        const btnOpen = document.createElement('button');
+        btnOpen.type = 'button';
+        btnOpen.style.cssText = 'background:var(--primary); color:#fff; padding:7px 11px; font-size:12px;';
+        btnOpen.textContent = 'Buka';
+        btnOpen.onclick = function() { activateLotAndGoGrid(lot.id); };
+
+        const btnDel = document.createElement('button');
+        btnDel.type = 'button';
+        btnDel.style.cssText = 'background:transparent; color:var(--danger); padding:6px; font-size:13px;';
+        btnDel.textContent = '🗑️';
+        btnDel.title = 'Padam & Arkib Lot';
+        btnDel.onclick = function() { deleteLot(lot.id); };
+
+        actionsDiv.appendChild(btnA4);
+        actionsDiv.appendChild(btnEdit);
+        actionsDiv.appendChild(btnOpen);
+        actionsDiv.appendChild(btnDel);
+
+        card.appendChild(infoDiv);
+        card.appendChild(actionsDiv);
+        lotsFrag.appendChild(card);
       });
+
+      if (!lotsFrag.childNodes.length) {
+        lotsContainer.innerHTML = '<div style="text-align:center; padding:16px; font-size:12px; color:var(--text-muted); border:1px dashed var(--border); border-radius:12px;">Tiada lot sepadan dengan tapisan.</div>';
+      } else {
+        lotsContainer.appendChild(lotsFrag);
+      }
 
       const chipBar = document.getElementById('masterArticleChipBar');
       if (chipBar) {
         const articles = ['ALL'].concat(Array.from(new Set(state.masters.map(function(m) { return String(m.article || '').trim().toUpperCase(); }).filter(Boolean))));
+        if (articles.indexOf(selectedMasterArticleFilter) === -1) selectedMasterArticleFilter = 'ALL';
         chipBar.innerHTML = '';
         articles.forEach(function(art) {
           const cBtn = document.createElement('button');
@@ -2578,52 +4067,65 @@
         });
       }
 
+      const masterSearch = (document.getElementById('searchMastersInput') ? document.getElementById('searchMastersInput').value : '').trim().toUpperCase();
       const mastersList = document.getElementById('masterItemsList');
       mastersList.innerHTML = '';
       const filteredMasters = state.masters.filter(function(m) {
-        if (selectedMasterArticleFilter === 'ALL') return true;
-        return String(m.article || '').trim().toUpperCase() === selectedMasterArticleFilter;
+        if (selectedMasterArticleFilter !== 'ALL' && String(m.article || '').trim().toUpperCase() !== selectedMasterArticleFilter) {
+          return false;
+        }
+        if (masterSearch) {
+          const hay = (m.article + ' ' + m.itemMaster + ' ' + m.description).toUpperCase();
+          return hay.indexOf(masterSearch) !== -1;
+        }
+        return true;
       });
+
       if (!filteredMasters.length) {
         mastersList.innerHTML = '<div style="text-align:center; padding:16px; font-size:12px; color:var(--text-muted); border:1px dashed var(--border); border-radius:12px;">Tiada rekod Master Item. Tambah di atas atau tekan 🔄 Tarik dari Google Sheet.</div>';
+      } else {
+        const mFrag = document.createDocumentFragment();
+        filteredMasters.forEach(function(m) {
+          const row = document.createElement('div');
+          row.className = 'list-item';
+
+          const infoDiv = document.createElement('div');
+          infoDiv.className = 'list-item-info';
+          infoDiv.innerHTML =
+            '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
+              '<span style="background:var(--primary); color:#fff; padding:2px 6px; border-radius:6px; font-size:10px; font-weight:800;">' + escapeHtml(m.article) + '</span>' +
+              '<span class="mono" style="font-size:12px; font-weight:700; word-break:break-all;">' + escapeHtml(m.itemMaster) + '</span>' +
+            '</div>' +
+            '<div style="font-size:11px; color:var(--text-muted); margin-top:2px;">' + escapeHtml(m.description) + '</div>';
+
+          const actionsDiv = document.createElement('div');
+          actionsDiv.className = 'list-item-actions';
+
+          const updBtn = document.createElement('button');
+          updBtn.type = 'button';
+          updBtn.className = 'update-chip';
+          updBtn.textContent = '✏️ Update';
+          updBtn.onclick = function() {
+            if (!m.id) m.id = 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+            openMasterEditModal(m.id);
+          };
+          actionsDiv.appendChild(updBtn);
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.style.cssText = 'background:transparent; color:var(--danger); font-size:12px; padding:4px 8px;';
+          delBtn.textContent = 'Padam';
+          delBtn.onclick = function() { deleteMasterItem(m.id, m); };
+          actionsDiv.appendChild(delBtn);
+
+          row.appendChild(infoDiv);
+          row.appendChild(actionsDiv);
+          mFrag.appendChild(row);
+        });
+        mastersList.appendChild(mFrag);
       }
-      filteredMasters.forEach(function(m) {
-        const row = document.createElement('div');
-        row.className = 'list-item';
 
-        const infoDiv = document.createElement('div');
-        infoDiv.className = 'list-item-info';
-        infoDiv.innerHTML =
-          '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
-            '<span style="background:var(--primary); color:#fff; padding:2px 6px; border-radius:6px; font-size:10px; font-weight:800;">' + m.article + '</span>' +
-            '<span class="mono" style="font-size:12px; font-weight:700; word-break:break-all;">' + m.itemMaster + '</span>' +
-          '</div>' +
-          '<div style="font-size:11px; color:var(--text-muted); margin-top:2px;">' + m.description + '</div>';
-
-        const actionsDiv = document.createElement('div');
-        actionsDiv.className = 'list-item-actions';
-
-        const updBtn = document.createElement('button');
-        updBtn.type = 'button';
-        updBtn.className = 'update-chip';
-        updBtn.textContent = '✏️ Update';
-        updBtn.onclick = function() {
-          if (!m.id) m.id = 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-          openMasterEditModal(m.id);
-        };
-        actionsDiv.appendChild(updBtn);
-
-        const delBtn = document.createElement('button');
-        delBtn.type = 'button';
-        delBtn.style.cssText = 'background:transparent; color:var(--danger); font-size:12px; padding:4px 8px;';
-        delBtn.textContent = 'Padam';
-        delBtn.onclick = function() { deleteMasterItem(m.id, m); };
-        actionsDiv.appendChild(delBtn);
-
-        row.appendChild(infoDiv);
-        row.appendChild(actionsDiv);
-        mastersList.appendChild(row);
-      });
+      renderHealthPanel();
     }
 
     function activateLotAndGoGrid(lotId) {
@@ -2636,21 +4138,30 @@
       const lot = state.lots.find(function(l) { return l.id === lotId; });
       if (!lot) return;
       if (!confirm('Padam & arkibkan Lot ' + lot.lotNo + '?')) return;
-      if (!Array.isArray(state.deletedLotNos)) state.deletedLotNos = [];
+
       const normNo = String(lot.lotNo || '').trim().toUpperCase();
+      if (debounceTimersByLot[normNo]) {
+        clearTimeout(debounceTimersByLot[normNo]);
+        delete debounceTimersByLot[normNo];
+      }
+      if (!Array.isArray(state.deletedLotNos)) state.deletedLotNos = [];
       if (normNo && state.deletedLotNos.indexOf(normNo) === -1) {
         state.deletedLotNos.push(normNo);
       }
       state.lots = state.lots.filter(function(l) { return l.id !== lotId; });
       state.activeLotId = state.lots.length ? state.lots[0].id : '';
       saveState();
+
       if (state.sheetUrl && normNo) {
         enqueueSheetPost({
+          type: 'lot_archive',
+          queueKey: 'archive:' + normNo,
           payload: { deleteLotNos: [normNo] },
           label: 'Arkib ' + normNo,
           detail: 'Diarkibkan: ' + normNo
         }).catch(function() {});
       }
+      updateSheetStatusLabel();
       renderMasterAndLots();
       updateExcelBadge();
       if (currentTab === 'grid') renderGrid();
@@ -2676,7 +4187,7 @@
       });
       state.masters = dedupeMastersList(state.masters);
       saveState();
-      syncCatalogToSheet();
+      syncCatalogToSheet(false);
       document.getElementById('newMasterArticle').value = '';
       document.getElementById('newMasterCode').value = '';
       document.getElementById('newMasterDesc').value = '';
@@ -2702,7 +4213,7 @@
         }
       });
       saveState();
-      syncCatalogToSheet();
+      syncCatalogToSheet(true);
       renderMasterAndLots();
       if (currentTab === 'grid') renderGrid();
       showToast('Master item ' + (victim.article || '') + ' dipadam');
@@ -2738,7 +4249,7 @@
       m.itemMaster = itemMaster;
       m.description = description;
       saveState();
-      syncCatalogToSheet();
+      syncCatalogToSheet(false);
       closeMasterEditModal();
       renderMasterAndLots();
       if (currentTab === 'grid') renderGrid();
@@ -2787,7 +4298,7 @@
         try {
           const parsed = JSON.parse(String(e.target.result || ''));
           const incoming = (parsed && parsed.data && Array.isArray(parsed.data.lots)) ? parsed.data : parsed;
-          if (!incoming || !Array.isArray(incoming.lots) || !incoming.lots.length) {
+          if (!incoming || !Array.isArray(incoming.lots)) {
             showToast('Format fail backup tidak sah');
             return;
           }
@@ -2815,8 +4326,11 @@
 
     function resetAllData() {
       if (!confirm('Padam semua rekod tempatan dan kosongkan data?')) return;
-      clearTimeout(debounceSyncTimer);
-      pendingSyncJob = null;
+      Object.keys(debounceTimersByLot).forEach(function(k) {
+        clearTimeout(debounceTimersByLot[k]);
+        delete debounceTimersByLot[k];
+      });
+      clearTimeout(retryTimer);
       const keptUrl = state.sheetUrl || DEFAULT_SHEET_URL;
       state = createInitialState();
       state.sheetUrl = keptUrl;
@@ -2834,7 +4348,7 @@
       const lotFilter = opts.lotFilter || (document.getElementById('excelLotFilter') ? document.getElementById('excelLotFilter').value : 'all');
       const dateFilter = opts.dateFilter || (document.getElementById('excelDateFilter') ? document.getElementById('excelDateFilter').value : 'all');
 
-      let targetLots = scope === 'active' ? [getActiveLot()] : state.lots;
+      let targetLots = scope === 'active' ? [getActiveLot()] : getSortedLotsAscending();
       if (lotFilter !== 'all') {
         targetLots = targetLots.filter(function(l) { return l.lotNo === lotFilter; });
       }
@@ -2846,7 +4360,7 @@
         if (!lot || !lot.lotNo || lot.lotNo === 'TIADA LOT') return;
         const master = getMasterById(lot.masterId);
         for (let i = 1; i <= 40; i++) {
-          const s = lot.sets ? lot.sets[i] : null;
+          const s = lot.sets ? (lot.sets[i] || lot.sets[String(i)]) : null;
           if (!s || !s.picked) continue;
           if (s.date) availableDates[s.date] = true;
           if (dateFilter !== 'all' && s.date !== dateFilter) continue;
@@ -2938,20 +4452,22 @@
         return;
       }
 
+      const frag = document.createDocumentFragment();
       finalData.forEach(function(r) {
         const tr = document.createElement('tr');
         if (r.isA7) tr.className = 'a7-row';
         tr.innerHTML =
-          '<td>' + r.colB + '</td>' +
-          '<td>' + r.colC + '</td>' +
-          '<td>' + r.colD + '</td>' +
-          '<td>' + r.colE + '</td>' +
-          '<td>' + r.colF + '</td>' +
-          '<td style="text-align:center;">' + r.colG + '</td>' +
-          '<td>' + (r.colJ || '') + '</td>' +
-          '<td>' + (r.colK || '') + '</td>';
-        tbody.appendChild(tr);
+          '<td>' + escapeHtml(r.colB) + '</td>' +
+          '<td>' + escapeHtml(r.colC) + '</td>' +
+          '<td>' + escapeHtml(r.colD) + '</td>' +
+          '<td>' + escapeHtml(r.colE) + '</td>' +
+          '<td>' + escapeHtml(r.colF) + '</td>' +
+          '<td style="text-align:center;">' + escapeHtml(r.colG) + '</td>' +
+          '<td>' + escapeHtml(r.colJ || '') + '</td>' +
+          '<td>' + escapeHtml(r.colK || '') + '</td>';
+        frag.appendChild(tr);
       });
+      tbody.appendChild(frag);
     }
 
     async function copyExcelTSV() {
@@ -2980,7 +4496,7 @@
       const txt = document.getElementById('excelCopyConfirmText');
       if (panel && txt) {
         const lotNos = Array.from(new Set(rows.map(function(r) { return r.lotNo; })));
-        txt.innerHTML = '✓ <b>' + rows.length + ' baris</b> disalin untuk Lot <b>' + lotNos.join(', ') + '</b>. Sahkan data sudah masuk Excel OneDrive dan lock kotak set yang diambil?';
+        txt.innerHTML = '✓ <b>' + rows.length + ' baris</b> disalin untuk Lot <b>' + escapeHtml(lotNos.join(', ')) + '</b>. Sahkan data sudah masuk Excel OneDrive dan lock kotak set yang diambil?';
         panel.classList.remove('hidden');
       }
       triggerFeedback('tick');
@@ -2991,17 +4507,26 @@
 
     function toggleLockSet(setIdx) {
       const lot = getActiveLot();
-      if (!lot.sets || !lot.sets[setIdx]) return;
-      const cur = lot.sets[setIdx];
-      if (!cur.picked) {
+      if (!lot.id || !lot.sets) return;
+      const cur = lot.sets[setIdx] || lot.sets[String(setIdx)];
+      if (!cur || !cur.picked) {
         showToast('Hanya set yang sudah diambil boleh dikunci');
         return;
       }
       cur.locked = !cur.locked;
+      const unlockKey = lot.lotNo + '|' + setIdx;
+      if (!Array.isArray(state.unlockedSetKeys)) state.unlockedSetKeys = [];
+      if (!cur.locked) {
+        if (state.unlockedSetKeys.indexOf(unlockKey) === -1) {
+          state.unlockedSetKeys.push(unlockKey);
+        }
+      } else {
+        state.unlockedSetKeys = state.unlockedSetKeys.filter(function(k) { return k !== unlockKey; });
+      }
       triggerFeedback('tick');
       saveState();
       if (currentTab === 'grid') renderGrid();
-      scheduleDebouncedActiveLotSync();
+      scheduleDebouncedLotSync(lot);
       showToast(cur.locked ? ('🔒 Set #' + String(setIdx).padStart(2, '0') + ' dikunci') : ('🔓 Kunci Set #' + String(setIdx).padStart(2, '0') + ' dibuka'));
     }
 
@@ -3011,13 +4536,18 @@
         return;
       }
       let lockedCount = 0;
+      const touchedLots = new Set();
       lastCopiedRowsRef.forEach(function(r) {
         const targetLot = state.lots.find(function(l) { return l.lotNo === r.lotNo; });
         const idx = parseInt(r.setIdx, 10);
-        if (targetLot && targetLot.sets && targetLot.sets[idx] && targetLot.sets[idx].picked) {
-          if (!targetLot.sets[idx].locked) {
-            targetLot.sets[idx].locked = true;
+        const sObj = targetLot && targetLot.sets ? (targetLot.sets[idx] || targetLot.sets[String(idx)]) : null;
+        if (sObj && sObj.picked) {
+          if (!sObj.locked) {
+            sObj.locked = true;
             lockedCount++;
+            touchedLots.add(targetLot);
+            const uKey = targetLot.lotNo + '|' + idx;
+            state.unlockedSetKeys = (state.unlockedSetKeys || []).filter(function(k) { return k !== uKey; });
           }
         }
       });
@@ -3025,24 +4555,29 @@
       saveState();
       dismissCopyConfirmPanel();
       if (currentTab === 'grid') renderGrid();
-      scheduleDebouncedActiveLotSync();
+      touchedLots.forEach(function(tl) {
+        scheduleDebouncedLotSync(tl);
+      });
       showToast('✓ Disahkan & dikunci (' + lockedCount + ' set baharu dikunci)');
     }
 
     function lockAllPickedInActiveLot() {
       const lot = getActiveLot();
-      if (!lot.sets) return;
+      if (!lot.id || !lot.sets) return;
       let count = 0;
       for (let i = 1; i <= 40; i++) {
-        if (lot.sets[i] && lot.sets[i].picked && !lot.sets[i].locked) {
-          lot.sets[i].locked = true;
+        const s = lot.sets[i] || lot.sets[String(i)];
+        if (s && s.picked && !s.locked) {
+          s.locked = true;
+          const uKey = lot.lotNo + '|' + i;
+          state.unlockedSetKeys = (state.unlockedSetKeys || []).filter(function(k) { return k !== uKey; });
           count++;
         }
       }
       if (count) triggerFeedback('tick');
       saveState();
       if (currentTab === 'grid') renderGrid();
-      if (count) scheduleDebouncedActiveLotSync();
+      if (count) scheduleDebouncedLotSync(lot);
       showToast(count ? ('🔒 ' + count + ' set dalam Lot ' + lot.lotNo + ' dikunci') : 'Semua set diambil sudah dikunci');
     }
 
@@ -3051,7 +4586,7 @@
       if (panel) panel.classList.add('hidden');
     }
 
-     /* ==================== GOOGLE SHEETS SYNC (KONFLIK & AUTO-PRUNE DIKAWAL) ==================== */
+    /* ==================== GOOGLE SHEETS SYNC (PULL + MERGE SELAMAT) ==================== */
     async function pullFromGoogleSheet(opts) {
       const isSilent = !!(opts && opts.silent);
       const url = (state.sheetUrl || (document.getElementById('sheetWebhookInput') && document.getElementById('sheetWebhookInput').value.trim()) || '');
@@ -3065,15 +4600,24 @@
       state.sheetUrl = url;
       saveState();
 
+      // Jika ada giliran offline tertunda, cuba flush dahulu sebelum pull agar perubahan tempatan tidak ditindih
+      if (state.syncQueue && state.syncQueue.length > 0 && navigator.onLine !== false) {
+        await drainSyncQueue();
+      }
+
       const btn = document.getElementById('btnSyncPull');
       if (btn) btn.disabled = true;
       applySyncIndicators('syncing', 'Tarik Sheet');
       if (!isSilent) showToast('Menarik data dari Google Sheet...');
 
       try {
-        const res = await fetch(url);
+        const res = await fetchWithTimeout(url, { method: 'GET', redirect: 'follow' }, FETCH_TIMEOUT_MS);
         const data = await res.json();
-        if (!data || !data.ok) throw new Error('Respons tidak sah');
+        if (!data || !data.ok) throw new Error((data && data.error) ? data.error : 'Respons tidak sah');
+
+        if (data.stats) {
+          state.sheetStats = data.stats;
+        }
 
         if (Array.isArray(data.masters)) {
           const delMasterSet = new Set(Array.isArray(state.deletedMasterKeys) ? state.deletedMasterKeys : []);
@@ -3098,15 +4642,20 @@
         let removedStaleCount = 0;
         if (Array.isArray(data.lots)) {
           const deletedSet = new Set(Array.isArray(state.deletedLotNos) ? state.deletedLotNos : []);
-          const hasPendingLocalSync = !!(debounceSyncTimer || pendingSyncJob || isSyncWorkerRunning);
+          const hasPendingLocal = hasPendingSyncWork();
           const remoteLotNosSet = new Set(
             data.lots
               .map(function(rl) { return String(rl.lotNo || '').trim().toUpperCase(); })
               .filter(Boolean)
           );
 
-          // Buang lot tempatan yang tiada lagi dalam Sheet secara automatik
-          if (!hasPendingLocalSync) {
+          // Bersihkan deletedLotNos yang sudah sah tiada di Sheet
+          state.deletedLotNos = (state.deletedLotNos || []).filter(function(dNo) {
+            return remoteLotNosSet.has(dNo);
+          });
+
+          // Buang lot tempatan yang sudah tiada dalam Sheet (cth: diarkibkan oleh rakan sekerja)
+          if (!hasPendingLocal) {
             const beforeCount = state.lots.length;
             state.lots = state.lots.filter(function(localLot) {
               const lNo = String(localLot.lotNo || '').trim().toUpperCase();
@@ -3118,6 +4667,7 @@
           data.lots.forEach(function(remoteL) {
             const rLotNo = String(remoteL.lotNo || '').trim().toUpperCase();
             if (!rLotNo || (isSilent && deletedSet.has(rLotNo))) return;
+
             const matchedMaster = state.masters.find(function(m) {
               return m.article === remoteL.article && (!remoteL.itemMaster || m.itemMaster === remoteL.itemMaster);
             }) || state.masters.find(function(m) {
@@ -3132,21 +4682,21 @@
             for (let sIdx = 1; sIdx <= 40; sIdx++) {
               const k = String(sIdx);
               const rs = remoteSets[k] || null;
-              const prevLocalSet = (existingLocalLot && existingLocalLot.sets && existingLocalLot.sets[k]) ? existingLocalLot.sets[k] : null;
+              const prevLocalSet = (existingLocalLot && existingLocalLot.sets && (existingLocalLot.sets[k] || existingLocalLot.sets[sIdx])) || null;
 
               const isRemoteLocked = !!(rs && (rs.locked === true || String(rs.locked || '').trim() === '1' || String(rs.update || '').trim() === '1'));
               const remotePicked = !!(rs && (rs.picked || isRemoteLocked));
 
               let finalPicked = remotePicked;
               let finalLocked = isRemoteLocked;
-              if (hasPendingLocalSync && prevLocalSet) {
+              if (hasPendingLocal && prevLocalSet) {
                 finalPicked = !!(prevLocalSet.picked || remotePicked);
                 finalLocked = !!(prevLocalSet.locked || isRemoteLocked);
               }
 
               const finalA7 = (rs && Array.isArray(rs.a7))
                 ? rs.a7.slice(0, 2)
-                : ((hasPendingLocalSync && prevLocalSet && Array.isArray(prevLocalSet.a7)) ? prevLocalSet.a7 : []);
+                : ((hasPendingLocal && prevLocalSet && Array.isArray(prevLocalSet.a7)) ? prevLocalSet.a7 : []);
 
               const finalDate = (rs && rs.date)
                 ? rs.date
@@ -3156,13 +4706,15 @@
                 ? rs.customEndRoll
                 : ((prevLocalSet && prevLocalSet.customEndRoll !== undefined) ? prevLocalSet.customEndRoll : '');
 
-              normalizedSets[k] = {
-                picked: finalPicked,
-                date: finalPicked ? finalDate : '',
-                a7: finalA7,
-                locked: finalPicked && finalLocked,
-                customEndRoll: finalCustomEnd
-              };
+              if (finalPicked || finalA7.length > 0 || finalCustomEnd !== '') {
+                normalizedSets[k] = {
+                  picked: finalPicked,
+                  date: finalPicked ? finalDate : '',
+                  a7: finalA7,
+                  locked: finalPicked && finalLocked,
+                  customEndRoll: finalCustomEnd
+                };
+              }
             }
 
             const mergedLot = {
@@ -3171,7 +4723,7 @@
               masterId: matchedMaster.id,
               length: (remoteL.length !== undefined && remoteL.length !== '') ? String(remoteL.length) : ((existingLocalLot && existingLocalLot.length) || ''),
               location: (remoteL.location !== undefined && remoteL.location !== '') ? String(remoteL.location) : ((existingLocalLot && existingLocalLot.location) || ''),
-              sets: normalizedSets
+              sets: compactLotSets(normalizedSets)
             };
 
             if (localIdx !== -1) {
@@ -3190,6 +4742,7 @@
 
         state.lastSyncText = new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' });
         saveState();
+        hideErrorBanner();
         updateSheetStatusLabel();
         if (currentTab === 'grid') renderGrid();
         if (currentTab === 'excel') renderExcelPreview();
@@ -3201,9 +4754,11 @@
             : '✓ Diselaraskan dari Google Sheet');
         }
       } catch (err) {
-        console.error(err);
+        console.error('pullFromGoogleSheet error:', err);
         applySyncIndicators('error', 'Tarik Sheet');
-        showToast('Gagal tarik Sheet. Semak URL / akses Web App');
+        if (!isSilent) {
+          showToast('Gagal tarik Sheet. Semak internet / URL Web App');
+        }
       } finally {
         if (btn) btn.disabled = false;
       }
@@ -3233,24 +4788,28 @@
         return;
       }
 
-      clearTimeout(debounceSyncTimer);
+      flushAllDebouncedLotSyncs();
       const scope = document.getElementById('excelScopeSelect').value;
       const targetLots = scope === 'active' ? [getActiveLot()] : state.lots;
-      const built = buildPayloadForLots(targetLots, true);
+      const built = buildPayloadForLots(targetLots, scope === 'all' && state.masters.length > 0);
+      if (!built.targetLotNos.length) {
+        showToast('Tiada lot untuk dihantar');
+        return;
+      }
 
       const btn = document.getElementById('btnPushSheet');
       if (btn) btn.disabled = true;
       showToast('Menghantar ke Google Sheet...');
 
       try {
-        await enqueueSheetPost({
+        const ok = await enqueueSheetPost({
+          type: 'lot_sync',
+          queueKey: scope === 'active' ? ('lot:' + built.targetLotNos[0]) : 'lots:all',
           payload: built.payload,
           label: built.targetLotNos.join(', '),
           detail: built.targetLotNos.join(', ') + ' • ' + built.logRowsCount + ' baris'
         });
-        showToast('✓ Dihantar ke Google Sheet (' + built.logRowsCount + ' baris)');
-      } catch (err) {
-        showToast('Gagal menghantar ke Google Sheet');
+        showToast(ok ? ('✓ Dihantar ke Google Sheet (' + built.logRowsCount + ' baris)') : 'Disimpan dalam giliran offline untuk cubaan semula');
       } finally {
         if (btn) btn.disabled = false;
       }
@@ -3260,7 +4819,7 @@
     function buildA4HalfTableRows(lot, startIdx, endIdx) {
       let rowsHtml = '';
       for (let i = startIdx; i <= endIdx; i++) {
-        const s = (lot.sets && lot.sets[i]) ? lot.sets[i] : { picked: false, date: '', a7: [] };
+        const s = (lot.sets && (lot.sets[i] || lot.sets[String(i)])) || { picked: false, date: '', a7: [] };
         const range = getSetRange(i, s);
         const checkMark = s.picked ? '✓' : '';
         const a7Str = (Array.isArray(s.a7) && s.a7.length > 0)
@@ -3271,15 +4830,14 @@
         rowsHtml +=
           '<tr>' +
             '<td style="width:26px; font-weight:700;">' + i + '</td>' +
-            '<td class="roll-col">' + range.label + '</td>' +
+            '<td class="roll-col">' + escapeHtml(range.label) + '</td>' +
             '<td style="width:26px; font-weight:900; font-size:13px;">' + checkMark + '</td>' +
-            '<td class="a7-col" style="width:62px;">' + a7Str + '</td>' +
-            '<td style="width:58px; font-size:10px;">' + dateStr + '</td>' +
+            '<td class="a7-col" style="width:62px;">' + escapeHtml(a7Str) + '</td>' +
+            '<td style="width:58px; font-size:10px;">' + escapeHtml(dateStr) + '</td>' +
           '</tr>';
       }
       return rowsHtml;
     }
- let activeReportLotId = null;
 
     function archiveCompletedLotFromReport() {
       const targetId = activeReportLotId || state.activeLotId;
@@ -3297,8 +4855,12 @@
         return;
       }
 
-      if (!Array.isArray(state.deletedLotNos)) state.deletedLotNos = [];
       const normNo = String(lot.lotNo || '').trim().toUpperCase();
+      if (debounceTimersByLot[normNo]) {
+        clearTimeout(debounceTimersByLot[normNo]);
+        delete debounceTimersByLot[normNo];
+      }
+      if (!Array.isArray(state.deletedLotNos)) state.deletedLotNos = [];
       if (normNo && state.deletedLotNos.indexOf(normNo) === -1) {
         state.deletedLotNos.push(normNo);
       }
@@ -3309,6 +4871,8 @@
 
       if (state.sheetUrl && normNo) {
         enqueueSheetPost({
+          type: 'lot_archive',
+          queueKey: 'archive:' + normNo,
           payload: { deleteLotNos: [normNo] },
           label: 'Arkib ' + normNo,
           detail: 'Diarkibkan (40/40): ' + normNo
@@ -3317,6 +4881,7 @@
 
       triggerFeedback('tick');
       closeA4ReportModal();
+      updateSheetStatusLabel();
       updateExcelBadge();
       if (currentTab === 'grid') renderGrid();
       if (currentTab === 'master') renderMasterAndLots();
@@ -3326,13 +4891,17 @@
 
     function openA4ReportModal(lotId) {
       const lot = state.lots.find(function(l) { return l.id === lotId; }) || getActiveLot();
-      activeReportLotId = lot && lot.id ? lot.id : '';
+      if (!lot || !lot.id) {
+        showToast('Tiada lot aktif untuk dijana Report A4');
+        return;
+      }
+      activeReportLotId = lot.id;
       const master = getMasterById(lot.masterId);
       const stats = getLotStats(lot);
 
       const archiveBtn = document.getElementById('btnA4ArchiveCompleteLot');
       if (archiveBtn) {
-        if (lot && lot.id && stats.isComplete) {
+        if (stats.isComplete) {
           archiveBtn.textContent = '🗄️ Arkibkan ' + lot.lotNo + ' (40/40)';
           archiveBtn.classList.remove('hidden');
         } else {
@@ -3343,7 +4912,7 @@
       const allA7Rolls = [];
       const datesSet = {};
       for (let i = 1; i <= 40; i++) {
-        const s = lot.sets ? lot.sets[i] : null;
+        const s = lot.sets ? (lot.sets[i] || lot.sets[String(i)]) : null;
         if (!s) continue;
         if (s.picked && s.date) datesSet[s.date] = true;
         if (Array.isArray(s.a7) && s.a7.length) {
@@ -3358,7 +4927,7 @@
         : '-';
 
       const statusLabel = stats.isComplete
-        ? 'SELESAI (40/40 SET • 880 ROLL)'
+        ? 'SELESAI (40/40 SET • ' + stats.totalRolls + ' ROLL)'
         : 'DALAM PROSES (' + stats.pickedCount + '/40 SET)';
 
       document.getElementById('a4ModalSubtitle').textContent = lot.lotNo + ' • ' + master.article + ' (' + stats.pickedCount + '/40)';
@@ -3376,14 +4945,17 @@
 
       const sheetHtml =
         '<div class="a4-title-bar">' +
-          '<div class="a4-main-title">PVD LOT CHECKING & ROLL PICKING RECORD</div>' +
-          '<div class="a4-status-pill">' + statusLabel + '</div>' +
+          '<div class="a4-main-title">PVD LOT CHECKING &amp; ROLL PICKING RECORD</div>' +
+          '<div class="a4-status-pill">' + escapeHtml(statusLabel) + '</div>' +
         '</div>' +
         '<div class="a4-header-grid">' +
-          '<div class="a4-header-cell">LOT NO.: <span class="mono val-big">' + lot.lotNo + '</span></div>' +
-          '<div class="a4-header-cell">ARTICLE: <span class="mono val-big">' + master.article + '</span></div>' +
-          '<div class="a4-header-cell no-bb">ITEM MASTER: <span class="mono val-big">' + master.itemMaster + '</span></div>' +
-          '<div class="a4-header-cell no-bb">DESCRIPTION: <span class="val-big">' + master.description + '</span></div>' +
+          '<div class="a4-header-cell">LOT NO.: <span class="mono val-big">' + escapeHtml(lot.lotNo) + '</span>' +
+            (lot.location ? ' &nbsp;|&nbsp; LOC: <span class="mono">' + escapeHtml(lot.location) + '</span>' : '') +
+            (lot.length ? ' &nbsp;|&nbsp; LEN: <span class="mono">' + escapeHtml(lot.length) + '</span>' : '') +
+          '</div>' +
+          '<div class="a4-header-cell">ARTICLE: <span class="mono val-big">' + escapeHtml(master.article) + '</span></div>' +
+          '<div class="a4-header-cell no-bb">ITEM MASTER: <span class="mono val-big">' + escapeHtml(master.itemMaster) + '</span></div>' +
+          '<div class="a4-header-cell no-bb">DESCRIPTION: <span class="val-big">' + escapeHtml(master.description) + '</span></div>' +
         '</div>' +
         '<div class="a4-two-col">' +
           '<table class="a4-table">' + tableHeadHtml + '<tbody>' + buildA4HalfTableRows(lot, 1, 20) + '</tbody></table>' +
@@ -3391,13 +4963,13 @@
         '</div>' +
         '<div class="a4-footer-grid">' +
           '<div><b>Set Diambil:</b> ' + stats.pickedCount + ' / 40</div>' +
-          '<div><b>Jumlah Roll:</b> ' + stats.totalRolls + ' / 880</div>' +
-          '<div><b>Roll A7:</b> ' + stats.a7Count + (allA7Rolls.length ? ' (' + allA7Rolls.join(', ') + ')' : '') + '</div>' +
-          '<div><b>Tarikh:</b> ' + dateRangeLabel + '</div>' +
+          '<div><b>Jumlah Roll:</b> ' + stats.totalRolls + ' / ' + stats.maxPossibleRolls + '</div>' +
+          '<div><b>Roll A7:</b> ' + stats.a7Count + (allA7Rolls.length ? ' (' + escapeHtml(allA7Rolls.join(', ')) + ')' : '') + '</div>' +
+          '<div><b>Tarikh:</b> ' + escapeHtml(dateRangeLabel) + '</div>' +
         '</div>' +
         '<div class="a4-sign-row">' +
           '<div>Disemak oleh: ________________________</div>' +
-          '<div style="text-align:right;">Tarikh Cetak: ' + formatDateFull(getTodayISO()) + '</div>' +
+          '<div style="text-align:right;">Tarikh Cetak: ' + escapeHtml(formatDateFull(getTodayISO())) + '</div>' +
         '</div>';
 
       document.getElementById('a4PrintableContent').innerHTML = sheetHtml;
@@ -3408,18 +4980,29 @@
       document.getElementById('a4ReportModal').classList.add('hidden');
       activeReportLotId = null;
     }
-    
+
     // INITIALIZE
     try {
       applyTheme();
       updateSheetStatusLabel();
       renderGrid();
       if (state.sheetUrl) {
-        setTimeout(function() { pullFromGoogleSheet({ silent: true }); }, 350);
+        setTimeout(function() {
+          if (state.syncQueue && state.syncQueue.length > 0) {
+            drainSyncQueue().finally(function() {
+              pullFromGoogleSheet({ silent: true });
+            });
+          } else {
+            pullFromGoogleSheet({ silent: true });
+          }
+        }, 350);
       }
     } catch (e) {
       console.error('Init error:', e);
+      showErrorBanner('Ralat permulaan aplikasi: ' + e.message);
     }
   </script>
 </body>
 </html>
+PVD_V3_21.html
+Displaying PVD_V3_21.html.

@@ -1307,6 +1307,7 @@
           </div>
         </div>
         <div id="healthWarningBox" class="health-warn hidden"></div>
+        <div id="queueDetailBox" class="hidden" style="margin-top:8px; padding:8px 10px; border-radius:10px; border:1px solid var(--border); background:var(--surface-alt); font-size:11px; line-height:1.45;"></div>
         <div id="queueControlRow" class="hidden" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
           <button type="button" class="btn-primary" style="padding:8px 10px; font-size:11.5px;" onclick="retrySyncQueueNow()">☁️ Cuba Sync Giliran</button>
           <button type="button" class="btn-secondary" style="padding:8px 10px; font-size:11.5px; color:var(--danger);" onclick="clearStuckSyncQueue()">Padam Giliran Sangkut</button>
@@ -1601,7 +1602,8 @@
     const LEGACY_STORAGE_KEYS = ['pvd_stock_picker_v3_22', 'pvd_stock_picker_v3_21', 'pvd_stock_picker_v3_20', 'pvd_stock_picker_v3_19', 'pvd_stock_picker_v3_18'];
     const DEFAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwEd-7Hf7W7uDcB2hv5kr4lvhBGkbVcYzmHChbA3uUaIusVdfecxe0t5nFxozP3hwK_UQ/exec';
     const SYNC_DEBOUNCE_MS = 1200;
-    const FETCH_TIMEOUT_MS = 20000;
+    const FETCH_TIMEOUT_MS = 25000;
+    const ARCHIVE_FETCH_TIMEOUT_MS = 65000;
     const MAX_QUEUE_RETRIES = 4;
 
     // ==========================================
@@ -1930,11 +1932,18 @@
     }
 
     async function fetchWithTimeout(url, options, timeoutMs) {
+      const limitMs = timeoutMs || FETCH_TIMEOUT_MS;
+      let timedOut = false;
       const controller = new AbortController();
-      const id = setTimeout(function() { controller.abort(); }, timeoutMs || FETCH_TIMEOUT_MS);
+      const id = setTimeout(function() { timedOut = true; controller.abort(); }, limitMs);
       try {
         const opts = Object.assign({}, options || {}, { signal: controller.signal });
         return await fetch(url, opts);
+      } catch (err) {
+        if (timedOut || (err && err.name === 'AbortError')) {
+          throw new Error('Tamat masa pelayan (' + Math.round(limitMs / 1000) + 's) — Apps Script mengambil masa terlalu lama');
+        }
+        throw err;
       } finally {
         clearTimeout(id);
       }
@@ -2387,7 +2396,10 @@
       if (el) {
         el.textContent = '40 Set × 22 • ' + modeTag + ' • ' + state.lots.length + ' Lot';
       }
-      applySyncIndicators(state.sheetUrl ? (state.lastSyncText ? 'synced' : 'ready') : 'offline', currentSyncDetail);
+      const qLen = Array.isArray(state.syncQueue) ? state.syncQueue.length : 0;
+      const keepError = qLen > 0 && currentSyncVisualState === 'error';
+      const nextState = !state.sheetUrl ? 'offline' : (keepError ? 'error' : (state.lastSyncText ? 'synced' : 'ready'));
+      applySyncIndicators(nextState, currentSyncDetail);
     }
 
     function renderHealthPanel() {
@@ -2396,10 +2408,12 @@
       const actEl = document.getElementById('healthSheetActiveRows');
       const archEl = document.getElementById('healthSheetArchiveRows');
       const warnEl = document.getElementById('healthWarningBox');
+      const qDetailEl = document.getElementById('queueDetailBox');
       const qCtrl = document.getElementById('queueControlRow');
 
       const kb = getLocalStorageSizeKB();
-      const qLen = Array.isArray(state.syncQueue) ? state.syncQueue.length : 0;
+      const qList = Array.isArray(state.syncQueue) ? state.syncQueue : [];
+      const qLen = qList.length;
 
       if (kbEl) kbEl.textContent = kb + ' KB / ~5000 KB';
       if (qEl) qEl.textContent = qLen + ' kerja';
@@ -2407,6 +2421,26 @@
       const stats = state.sheetStats;
       if (actEl) actEl.textContent = stats && typeof stats.activeLogRows === 'number' ? (stats.activeLogRows + ' baris') : 'Belum tarik';
       if (archEl) archEl.textContent = stats && typeof stats.archiveLogRows === 'number' ? (stats.archiveLogRows + ' baris') : 'Belum tarik';
+
+      if (qDetailEl) {
+        if (qLen > 0) {
+          qDetailEl.innerHTML = qList.map(function(job, idx) {
+            const title = escapeHtml(job.label || job.type || 'Sync');
+            const retryTag = job.retries ? (' • cubaan ' + job.retries) : '';
+            const errLine = job.lastError
+              ? ('<div style="color:var(--danger); margin-top:2px; word-break:break-word;">Ralat: ' + escapeHtml(job.lastError) + '</div>')
+              : '';
+            return '<div style="' + (idx > 0 ? 'margin-top:6px; padding-top:6px; border-top:1px dashed var(--border);' : '') + '">' +
+              '<b>' + (idx + 1) + '. ' + title + '</b><span style="color:var(--text-muted);">' + escapeHtml(retryTag) + '</span>' +
+              errLine +
+            '</div>';
+          }).join('');
+          qDetailEl.classList.remove('hidden');
+        } else {
+          qDetailEl.innerHTML = '';
+          qDetailEl.classList.add('hidden');
+        }
+      }
 
       if (qCtrl) {
         qCtrl.classList.toggle('hidden', qLen === 0);
@@ -2642,7 +2676,7 @@
       return drainSyncQueue();
     }
 
-    async function sendPostToGas(url, payload) {
+    async function sendPostToGas(url, payload, timeoutMs) {
       const enrichedPayload = Object.assign(
         { staffName: state.staffName || '', staffPin: state.staffPin || '' },
         payload || {}
@@ -2652,7 +2686,7 @@
         redirect: 'follow',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(enrichedPayload)
-      }, FETCH_TIMEOUT_MS);
+      }, timeoutMs || FETCH_TIMEOUT_MS);
 
       if (res.type === 'opaque') {
         throw new Error('Respons pelayan tidak dapat disahkan (opaque/CORS). Semak tetapan deploy Web App Apps Script.');
@@ -2678,7 +2712,7 @@
     }
 
     async function drainSyncQueue() {
-      if (isSyncWorkerRunning) return true;
+      if (isSyncWorkerRunning) return false;
       if (!isStaffAuthorized()) return false;
       const url = (state.sheetUrl || '').trim();
       if (!url) return false;
@@ -2700,8 +2734,9 @@
           const job = state.syncQueue[0];
           activeSyncJobId = job.id;
           applySyncIndicators('syncing', job.label || '');
+          const isArchiveJob = job.type === 'lot_archive' || !!(job.payload && Array.isArray(job.payload.deleteLotNos) && job.payload.deleteLotNos.length > 0);
           try {
-            const resp = await sendPostToGas(url, job.payload);
+            const resp = await sendPostToGas(url, job.payload, isArchiveJob ? ARCHIVE_FETCH_TIMEOUT_MS : FETCH_TIMEOUT_MS);
 
             const doneIdx = state.syncQueue.findIndex(function(item) { return item.id === job.id; });
             if (doneIdx !== -1) state.syncQueue.splice(doneIdx, 1);
@@ -2735,15 +2770,20 @@
               handleUnauthorizedRevocation(err.message);
               break;
             }
+            const errMsg = (err && err.message) ? err.message : 'Masalah rangkaian';
+            const isServerConfigErr = /Ralat doPost|bukan JSON|opaque\/CORS|Pelayan menolak|permission|DriveApp/i.test(errMsg);
             job.retries = (job.retries || 0) + 1;
+            job.lastError = errMsg;
             saveState();
             applySyncIndicators('error', job.label || '');
 
-            if (job.retries <= MAX_QUEUE_RETRIES && navigator.onLine !== false) {
+            if (isServerConfigErr || job.retries >= 2 || job.retries > MAX_QUEUE_RETRIES) {
+              showErrorBanner('Sync gagal (' + (job.label || 'rekod') + '): ' + errMsg);
+            }
+
+            if (!isServerConfigErr && job.retries <= MAX_QUEUE_RETRIES && navigator.onLine !== false) {
               const delayMs = Math.min(15000, 2000 * Math.pow(2, job.retries - 1));
               retryTimer = setTimeout(function() { drainSyncQueue(); }, delayMs);
-            } else {
-              showErrorBanner('Sync gagal untuk ' + (job.label || 'rekod') + ': ' + (err && err.message ? err.message : 'Masalah rangkaian') + '. Disimpan dalam giliran offline.');
             }
             break;
           }
@@ -2839,6 +2879,22 @@
         showToast('Tetapkan Web App URL Google Sheet dahulu');
         return false;
       }
+      if (isSyncWorkerRunning) {
+        showToast('Sedang menyelaraskan giliran (' + state.syncQueue.length + ')...');
+        return false;
+      }
+      if (state.syncQueue.length > 0) {
+        state.syncQueue.forEach(function(j) { j.retries = 0; delete j.lastError; });
+        saveState();
+        const drained = await drainSyncQueue();
+        if (!drained) {
+          const headErr = (state.syncQueue[0] && state.syncQueue[0].lastError) ? state.syncQueue[0].lastError : 'Masalah rangkaian';
+          showToast('Gagal sync: ' + headErr);
+          return false;
+        }
+        showToast('✓ Semua giliran sync berjaya dihantar');
+        return true;
+      }
       const lot = getActiveLot();
       if (lot && lot.id && lot.lotNo !== 'TIADA LOT') {
         const built = buildPayloadForLots([lot], false);
@@ -2853,15 +2909,11 @@
           if (ok) {
             showToast((toastPrefix || '✓ Lot ' + lot.lotNo + ' berjaya sync') + ' (' + built.logRowsCount + ' baris)');
           } else {
-            showToast('Sync dimasukkan ke giliran offline');
+            const headErr = (state.syncQueue[0] && state.syncQueue[0].lastError) ? state.syncQueue[0].lastError : 'disimpan dalam giliran offline';
+            showToast('Sync gagal: ' + headErr);
           }
           return ok;
         }
-      }
-      if (state.syncQueue.length > 0) {
-        const ok = await drainSyncQueue();
-        showToast(ok ? '✓ Semua giliran sync berjaya dihantar' : 'Sebahagian giliran masih menunggu rangkaian');
-        return ok;
       }
       showToast('Tiada lot aktif untuk diselaraskan');
       return false;
@@ -2873,10 +2925,19 @@
         showToast('Tiada kerja tertunda dalam giliran');
         return;
       }
-      state.syncQueue.forEach(function(j) { j.retries = 0; });
+      if (isSyncWorkerRunning) {
+        showToast('Sedang menyelaraskan giliran (' + state.syncQueue.length + ')...');
+        return;
+      }
+      state.syncQueue.forEach(function(j) { j.retries = 0; delete j.lastError; });
       saveState();
       const ok = await drainSyncQueue();
-      showToast(ok ? '✓ Semua giliran sync berjaya dihantar' : 'Masih gagal sync — semak internet atau URL Apps Script');
+      if (ok) {
+        showToast('✓ Semua giliran sync berjaya dihantar');
+      } else {
+        const headErr = (state.syncQueue[0] && state.syncQueue[0].lastError) ? state.syncQueue[0].lastError : 'Semak internet atau URL Apps Script';
+        showToast('Gagal: ' + headErr);
+      }
     }
 
     function clearStuckSyncQueue() {

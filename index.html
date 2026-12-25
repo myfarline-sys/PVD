@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="PVD Picker">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>PVD Stock Picker V3.23</title>
+  <title>PVD Stock Picker V3.24</title>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -1065,7 +1065,7 @@
     <div class="header-inner">
       <div class="header-top-row">
         <div class="brand">
-          <div class="logo-badge">V3.23</div>
+          <div class="logo-badge">V3.24</div>
           <div class="brand-text">
             <h1>PVD Stock Picker</h1>
             <button type="button" id="headerStaffTag" class="staff-sub-tag unverified" onclick="openStaffModal(false)" title="Klik untuk tukar nama Staff">
@@ -1597,9 +1597,9 @@
   </div>
 
   <script>
-    const APP_VERSION = 'V3.23';
-    const STORAGE_KEY = 'pvd_stock_picker_v3_23';
-    const LEGACY_STORAGE_KEYS = ['pvd_stock_picker_v3_22', 'pvd_stock_picker_v3_21', 'pvd_stock_picker_v3_20', 'pvd_stock_picker_v3_19', 'pvd_stock_picker_v3_18'];
+    const APP_VERSION = 'V3.24';
+    const STORAGE_KEY = 'pvd_stock_picker_v3_24';
+    const LEGACY_STORAGE_KEYS = ['pvd_stock_picker_v3_23', 'pvd_stock_picker_v3_22', 'pvd_stock_picker_v3_21', 'pvd_stock_picker_v3_20', 'pvd_stock_picker_v3_19', 'pvd_stock_picker_v3_18'];
     const DEFAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwEd-7Hf7W7uDcB2hv5kr4lvhBGkbVcYzmHChbA3uUaIusVdfecxe0t5nFxozP3hwK_UQ/exec';
     const SYNC_DEBOUNCE_MS = 1200;
     const FETCH_TIMEOUT_MS = 25000;
@@ -1896,7 +1896,7 @@
     let activeReportLotId = null;
 
     // ==========================================
-    // DEBOUNCE & GILIRAN SYNC OFFLINE (V3.23)
+    // DEBOUNCE & GILIRAN SYNC OFFLINE (V3.24)
     // ==========================================
     const debounceTimersByLot = {};
     const dirtySetIdxsByLot = {};
@@ -2297,11 +2297,11 @@
     function hasPendingSyncForLot(lotNo) {
       const norm = String(lotNo || '').trim().toUpperCase();
       if (!norm) return false;
-      if (debounceTimersByLot[norm]) return true;
+      if (debounceTimersByLot[norm] || Object.prototype.hasOwnProperty.call(dirtySetIdxsByLot, norm)) return true;
       if (Array.isArray(state.syncQueue)) {
         return state.syncQueue.some(function(job) {
           if (!job || !job.payload) return false;
-          if (job.queueKey === ('lot:' + norm) || job.queueKey === ('archive:' + norm) || job.queueKey === 'lots:all') return true;
+          if (job.queueKey === ('lot:' + norm) || job.queueKey === ('meta:' + norm) || job.queueKey === ('archive:' + norm) || job.queueKey === 'lots:all') return true;
           if (Array.isArray(job.payload.targetLotNos) && job.payload.targetLotNos.indexOf(norm) !== -1) return true;
           if (Array.isArray(job.payload.deleteLotNos) && job.payload.deleteLotNos.indexOf(norm) !== -1) return true;
           if (job.payload.renameLot && (job.payload.renameLot.from === norm || job.payload.renameLot.to === norm)) return true;
@@ -2309,6 +2309,58 @@
         });
       }
       return false;
+    }
+
+    function getPendingSetKeysForLot(lotNo) {
+      const norm = String(lotNo || '').trim().toUpperCase();
+      const setIdxs = new Set();
+      let allSets = false;
+      if (!norm) return { allSets: false, setIdxs: setIdxs };
+
+      if (Object.prototype.hasOwnProperty.call(dirtySetIdxsByLot, norm)) {
+        const dirty = dirtySetIdxsByLot[norm];
+        if (dirty === null) {
+          allSets = true;
+        } else if (dirty instanceof Set) {
+          dirty.forEach(function(n) { setIdxs.add(n); });
+        }
+      }
+
+      if (Array.isArray(state.syncQueue)) {
+        state.syncQueue.forEach(function(job) {
+          if (!job || !job.payload) return;
+          const p = job.payload;
+          const mode = String(p.syncMode || '').trim().toLowerCase();
+          if (job.type === 'lot_meta' || mode === 'meta') return;
+          if (job.type === 'lot_sync' && Array.isArray(p.targetLotNos) && p.targetLotNos.indexOf(norm) !== -1) {
+            if (mode === 'delta' && Array.isArray(p.targetSetKeys)) {
+              p.targetSetKeys.forEach(function(k) {
+                const parts = String(k || '').trim().toUpperCase().split('|');
+                if (parts.length === 2 && parts[0] === norm) {
+                  const idx = parseInt(parts[1], 10);
+                  if (!isNaN(idx) && idx >= 1 && idx <= 40) setIdxs.add(idx);
+                }
+              });
+            } else if (mode !== 'merge') {
+              allSets = true;
+            }
+          }
+        });
+      }
+      return { allSets: allSets, setIdxs: setIdxs };
+    }
+
+    function hasPendingLotMetaForLot(lotNo) {
+      const norm = String(lotNo || '').trim().toUpperCase();
+      if (!norm || !Array.isArray(state.syncQueue)) return false;
+      return state.syncQueue.some(function(job) {
+        if (!job || !job.payload) return false;
+        if (job.type === 'lot_meta' || job.type === 'lot_rename') {
+          if (Array.isArray(job.payload.targetLotNos) && job.payload.targetLotNos.indexOf(norm) !== -1) return true;
+          if (job.payload.renameLot && (job.payload.renameLot.from === norm || job.payload.renameLot.to === norm)) return true;
+        }
+        return false;
+      });
     }
 
     function hasPendingMasterSync() {
@@ -2463,25 +2515,12 @@
       }
     }
 
-    function buildPayloadForLots(lotsList, includeAllMasters, deltaSetIdxs) {
+    function buildPayloadForLots(lotsList, includeAllMasters, deltaSetIdxs, syncModeOverride) {
       const validLots = (Array.isArray(lotsList) ? lotsList : []).filter(function(l) {
         return l && String(l.lotNo || '').trim() && String(l.lotNo).trim() !== 'TIADA LOT';
       });
       const targetLotNos = validLots.map(function(l) { return l.lotNo; });
       const targetLotSet = new Set(targetLotNos);
-
-      const normalizedDeltaIdxs = (Array.isArray(deltaSetIdxs) && validLots.length === 1)
-        ? Array.from(new Set(
-            deltaSetIdxs
-              .map(function(n) { return parseInt(n, 10); })
-              .filter(function(n) { return !isNaN(n) && n >= 1 && n <= 40; })
-          )).sort(function(a, b) { return a - b; })
-        : [];
-      const isDelta = normalizedDeltaIdxs.length > 0 && validLots.length === 1;
-      const targetSetKeys = isDelta
-        ? normalizedDeltaIdxs.map(function(i) { return validLots[0].lotNo + '|' + i; })
-        : [];
-      const targetSetKeySet = isDelta ? new Set(targetSetKeys) : null;
 
       const lotsMeta = validLots.map(function(lot) {
         const m = getMasterById(lot.masterId);
@@ -2495,6 +2534,39 @@
           location: lot.location || ''
         };
       });
+
+      const modeOverride = String(syncModeOverride || '').trim().toLowerCase();
+      if (modeOverride === 'meta') {
+        const metaPayload = {
+          staffName: state.staffName || '',
+          syncMode: 'meta',
+          lotsMeta: lotsMeta,
+          targetLotNos: targetLotNos
+        };
+        if (includeAllMasters && state.masters.length > 0) {
+          metaPayload.allMasters = dedupeMastersList(state.masters);
+        }
+        return {
+          payload: metaPayload,
+          targetLotNos: targetLotNos,
+          targetSetKeys: [],
+          isDelta: false,
+          logRowsCount: 0
+        };
+      }
+
+      const normalizedDeltaIdxs = (Array.isArray(deltaSetIdxs) && validLots.length === 1)
+        ? Array.from(new Set(
+            deltaSetIdxs
+              .map(function(n) { return parseInt(n, 10); })
+              .filter(function(n) { return !isNaN(n) && n >= 1 && n <= 40; })
+          )).sort(function(a, b) { return a - b; })
+        : [];
+      const isDelta = normalizedDeltaIdxs.length > 0 && validLots.length === 1;
+      const targetSetKeys = isDelta
+        ? normalizedDeltaIdxs.map(function(i) { return validLots[0].lotNo + '|' + i; })
+        : [];
+      const targetSetKeySet = isDelta ? new Set(targetSetKeys) : null;
 
       const logRows = [];
       validLots.forEach(function(lot) {
@@ -2563,6 +2635,8 @@
       if (isDelta) {
         payload.syncMode = 'delta';
         payload.targetSetKeys = targetSetKeys;
+      } else if (modeOverride === 'merge') {
+        payload.syncMode = 'merge';
       }
       if (unlockedForTargets.length > 0) {
         payload.unlockedSetKeys = unlockedForTargets;
@@ -2640,11 +2714,13 @@
 
       let replaceIdx = -1;
       let canReplace = false;
-      if (queueItem.type === 'lot_sync' || queueItem.type === 'master_sync') {
+      if (queueItem.type === 'lot_sync' || queueItem.type === 'lot_meta' || queueItem.type === 'master_sync') {
         for (let i = state.syncQueue.length - 1; i >= 0; i--) {
           const item = state.syncQueue[i];
           if (item.id === activeSyncJobId) break;
           if (item.type === 'lot_archive' || item.type === 'lot_rename') break;
+          if (queueItem.type === 'lot_meta' && item.type === 'lot_sync') break;
+          if (queueItem.type === 'lot_sync' && item.type === 'lot_meta') break;
           if (item.queueKey === queueItem.queueKey && item.type === queueItem.type) {
             replaceIdx = i;
             canReplace = true;
@@ -2654,13 +2730,15 @@
       }
       if (canReplace && replaceIdx !== -1) {
         const existingItem = state.syncQueue[replaceIdx];
-        const existingIsDelta = !!(existingItem && existingItem.payload && existingItem.payload.syncMode === 'delta');
-        const incomingIsDelta = !!(queueItem.payload && queueItem.payload.syncMode === 'delta');
+        const existingMode = String((existingItem && existingItem.payload && existingItem.payload.syncMode) || '').trim().toLowerCase();
+        const incomingMode = String((queueItem.payload && queueItem.payload.syncMode) || '').trim().toLowerCase();
+        const existingIsDelta = existingMode === 'delta';
+        const incomingIsDelta = incomingMode === 'delta';
 
         if (queueItem.type === 'lot_sync' && existingIsDelta && incomingIsDelta) {
           state.syncQueue[replaceIdx] = mergeQueuedDeltaLotJobs(existingItem, queueItem);
-        } else if (queueItem.type === 'lot_sync' && !existingIsDelta && incomingIsDelta) {
-          // Jangan turunkan taraf kerja full-lot kepada delta; susul di belakang
+        } else if (queueItem.type === 'lot_sync' && ((existingIsDelta && incomingMode === 'merge') || (!existingIsDelta && incomingIsDelta))) {
+          // Jangan gantikan delta (yang membawa arahan padam/nyah-tanda) dengan merge, atau turunkan kerja penuh kepada delta
           state.syncQueue.push(queueItem);
         } else {
           state.syncQueue[replaceIdx] = queueItem;
@@ -2796,8 +2874,39 @@
       return allSucceeded;
     }
 
+    function flushDebouncedLotSyncForLot(lotKey, opts) {
+      if (!isStaffAuthorized() || !lotKey) return false;
+      const hadTimer = !!debounceTimersByLot[lotKey];
+      const hasDirty = Object.prototype.hasOwnProperty.call(dirtySetIdxsByLot, lotKey);
+      if (!hadTimer && !hasDirty) return false;
+      if (opts && opts.onlyDebounced && !hadTimer) return false;
+
+      if (hadTimer) {
+        clearTimeout(debounceTimersByLot[lotKey]);
+        delete debounceTimersByLot[lotKey];
+      }
+      const dirtySet = dirtySetIdxsByLot[lotKey];
+      delete dirtySetIdxsByLot[lotKey];
+
+      const freshLot = state.lots.find(function(l) { return l.lotNo === lotKey; });
+      if (!freshLot) return false;
+      const deltaList = (dirtySet instanceof Set && dirtySet.size > 0) ? Array.from(dirtySet) : null;
+      const built = buildPayloadForLots([freshLot], false, deltaList, deltaList ? '' : 'merge');
+      if (!built.targetLotNos.length) return false;
+      enqueueSheetPost({
+        type: 'lot_sync',
+        queueKey: 'lot:' + freshLot.lotNo,
+        payload: built.payload,
+        label: freshLot.lotNo,
+        detail: built.isDelta
+          ? (freshLot.lotNo + ' • ' + built.targetSetKeys.length + ' set (delta)')
+          : (freshLot.lotNo + ' • ' + built.logRowsCount + ' baris (merge)')
+      }, opts).catch(function() {});
+      return true;
+    }
+
     function scheduleDebouncedLotSync(targetLot, changedSetIdxs) {
-      if (!isStaffAuthorized() || !state.sheetUrl || !state.autoSyncSheet) return;
+      if (!isStaffAuthorized() || !state.sheetUrl) return;
       const lot = targetLot || getActiveLot();
       if (!lot || !lot.id || !lot.lotNo || lot.lotNo === 'TIADA LOT') return;
 
@@ -2815,9 +2924,10 @@
           });
         }
       } else {
-        // Sync penuh diminta — tanda sebagai null supaya tidak dihadkan kepada delta
         dirtySetIdxsByLot[lotKey] = null;
       }
+
+      if (!state.autoSyncSheet) return;
 
       if (debounceTimersByLot[lotKey]) {
         clearTimeout(debounceTimersByLot[lotKey]);
@@ -2825,54 +2935,23 @@
       applySyncIndicators('syncing', 'Menunggu ' + lotKey + '...');
 
       debounceTimersByLot[lotKey] = setTimeout(function() {
-        delete debounceTimersByLot[lotKey];
-        const dirtySet = dirtySetIdxsByLot[lotKey];
-        delete dirtySetIdxsByLot[lotKey];
-        const freshLot = state.lots.find(function(l) { return l.id === lot.id; }) || lot;
-        if (!freshLot || !freshLot.lotNo || freshLot.lotNo === 'TIADA LOT') return;
-        const deltaList = (dirtySet instanceof Set && dirtySet.size > 0) ? Array.from(dirtySet) : null;
-        const built = buildPayloadForLots([freshLot], false, deltaList);
-        if (!built.targetLotNos.length) return;
-        enqueueSheetPost({
-          type: 'lot_sync',
-          queueKey: 'lot:' + freshLot.lotNo,
-          payload: built.payload,
-          label: freshLot.lotNo,
-          detail: built.isDelta
-            ? (freshLot.lotNo + ' • ' + built.targetSetKeys.length + ' set (delta)')
-            : (freshLot.lotNo + ' • ' + built.logRowsCount + ' baris')
-        }).catch(function() {});
+        flushDebouncedLotSyncForLot(lotKey);
       }, SYNC_DEBOUNCE_MS);
     }
 
-    function flushAllDebouncedLotSyncs() {
+    function flushAllDebouncedLotSyncs(opts) {
       if (!isStaffAuthorized()) return;
-      const pendingKeys = Object.keys(debounceTimersByLot);
-      pendingKeys.forEach(function(lotKey) {
-        clearTimeout(debounceTimersByLot[lotKey]);
-        delete debounceTimersByLot[lotKey];
-        const dirtySet = dirtySetIdxsByLot[lotKey];
-        delete dirtySetIdxsByLot[lotKey];
-        const freshLot = state.lots.find(function(l) { return l.lotNo === lotKey; });
-        if (!freshLot) return;
-        const deltaList = (dirtySet instanceof Set && dirtySet.size > 0) ? Array.from(dirtySet) : null;
-        const built = buildPayloadForLots([freshLot], false, deltaList);
-        if (!built.targetLotNos.length) return;
-        enqueueSheetPost({
-          type: 'lot_sync',
-          queueKey: 'lot:' + freshLot.lotNo,
-          payload: built.payload,
-          label: freshLot.lotNo,
-          detail: built.isDelta
-            ? (freshLot.lotNo + ' • ' + built.targetSetKeys.length + ' set (delta)')
-            : (freshLot.lotNo + ' • ' + built.logRowsCount + ' baris')
-        }).catch(function() {});
+      const keys = (opts && opts.onlyDebounced)
+        ? Object.keys(debounceTimersByLot)
+        : Array.from(new Set(Object.keys(debounceTimersByLot).concat(Object.keys(dirtySetIdxsByLot))));
+      keys.forEach(function(lotKey) {
+        flushDebouncedLotSyncForLot(lotKey, opts);
       });
     }
 
     async function flushActiveLotSyncNow(toastPrefix) {
       if (!requireStaffVerified()) return false;
-      flushAllDebouncedLotSyncs();
+      flushAllDebouncedLotSyncs({ autoDrain: false });
       const url = (state.sheetUrl || '').trim();
       if (!url) {
         switchTab('master');
@@ -2897,14 +2976,14 @@
       }
       const lot = getActiveLot();
       if (lot && lot.id && lot.lotNo !== 'TIADA LOT') {
-        const built = buildPayloadForLots([lot], false);
+        const built = buildPayloadForLots([lot], false, null, 'merge');
         if (built.targetLotNos.length) {
           const ok = await enqueueSheetPost({
             type: 'lot_sync',
             queueKey: 'lot:' + lot.lotNo,
             payload: built.payload,
             label: lot.lotNo,
-            detail: lot.lotNo + ' • ' + built.logRowsCount + ' baris'
+            detail: lot.lotNo + ' • ' + built.logRowsCount + ' baris (merge)'
           });
           if (ok) {
             showToast((toastPrefix || '✓ Lot ' + lot.lotNo + ' berjaya sync') + ' (' + built.logRowsCount + ' baris)');
@@ -2960,8 +3039,8 @@
     });
 
     document.addEventListener('visibilitychange', function() {
-      if (document.visibilityState === 'hidden') {
-        flushAllDebouncedLotSyncs();
+      if (document.visibilityState === 'hidden' && state.autoSyncSheet) {
+        flushAllDebouncedLotSyncs({ onlyDebounced: true });
       }
     });
 
@@ -3296,18 +3375,14 @@
 
     function syncLotMetaToSheet(lot) {
       if (!isStaffAuthorized() || !state.sheetUrl || !lot || !lot.lotNo || lot.lotNo === 'TIADA LOT') return;
-      if (debounceTimersByLot[lot.lotNo]) {
-        clearTimeout(debounceTimersByLot[lot.lotNo]);
-        delete debounceTimersByLot[lot.lotNo];
-      }
-      delete dirtySetIdxsByLot[lot.lotNo];
-      const built = buildPayloadForLots([lot], false);
+      flushDebouncedLotSyncForLot(lot.lotNo, { onlyDebounced: !state.autoSyncSheet, autoDrain: false });
+      const built = buildPayloadForLots([lot], false, null, 'meta');
       enqueueSheetPost({
-        type: 'lot_sync',
-        queueKey: 'lot:' + lot.lotNo,
+        type: 'lot_meta',
+        queueKey: 'meta:' + lot.lotNo,
         payload: built.payload,
         label: lot.lotNo,
-        detail: lot.lotNo + ' (Master_Lot)'
+        detail: lot.lotNo + ' (Metadata)'
       }).catch(function() {});
     }
 
@@ -3777,6 +3852,7 @@
         if (lot) {
           if (lot.lotNo && lot.lotNo !== lotNo) {
             renamedFrom = lot.lotNo;
+            flushDebouncedLotSyncForLot(renamedFrom, { autoDrain: false });
           }
           lot.masterId = masterId;
           lot.lotNo = lotNo;
@@ -3800,12 +3876,7 @@
       saveState();
 
       if (renamedFrom && state.sheetUrl) {
-        if (debounceTimersByLot[renamedFrom]) {
-          clearTimeout(debounceTimersByLot[renamedFrom]);
-          delete debounceTimersByLot[renamedFrom];
-        }
-        delete dirtySetIdxsByLot[renamedFrom];
-        const built = buildPayloadForLots([targetLot], false);
+        const built = buildPayloadForLots([targetLot], false, null, 'meta');
         built.payload.renameLot = { from: renamedFrom, to: lotNo };
         enqueueSheetPost({
           type: 'lot_rename',
@@ -4036,14 +4107,12 @@
     function enqueueLotArchiveWithFlush(lot, detailLabel) {
       if (!lot) return;
       const normNo = String(lot.lotNo || '').trim().toUpperCase();
-      if (normNo && debounceTimersByLot[normNo]) {
-        clearTimeout(debounceTimersByLot[normNo]);
-        delete debounceTimersByLot[normNo];
+      if (normNo) {
+        flushDebouncedLotSyncForLot(normNo, { autoDrain: false });
       }
-      if (normNo) delete dirtySetIdxsByLot[normNo];
 
-      // Bina snapshot data terkini lot SEBELUM dipadam daripada state tempatan
-      const built = normNo ? buildPayloadForLots([lot], false) : { targetLotNos: [], logRowsCount: 0, payload: null };
+      // Bina snapshot data terkini lot SEBELUM dipadam daripada state tempatan (mod merge supaya tidak menindih set staf lain)
+      const built = normNo ? buildPayloadForLots([lot], false, null, 'merge') : { targetLotNos: [], logRowsCount: 0, payload: null };
 
       if (!Array.isArray(state.deletedLotNos)) state.deletedLotNos = [];
       if (normNo && state.deletedLotNos.indexOf(normNo) === -1) {
@@ -4141,18 +4210,11 @@
 
       if (affectedLots.length > 0 && fallbackId && state.sheetUrl) {
         syncCatalogToSheet(true, { autoDrain: false });
-        const built = buildPayloadForLots(affectedLots, false);
+        const built = buildPayloadForLots(affectedLots, false, null, 'meta');
         if (built.targetLotNos.length) {
-          affectedLots.forEach(function(l) {
-            if (debounceTimersByLot[l.lotNo]) {
-              clearTimeout(debounceTimersByLot[l.lotNo]);
-              delete debounceTimersByLot[l.lotNo];
-            }
-            delete dirtySetIdxsByLot[l.lotNo];
-          });
           enqueueSheetPost({
-            type: 'lot_sync',
-            queueKey: 'lots:master_change:' + Date.now(),
+            type: 'lot_meta',
+            queueKey: 'meta:master_change:' + Date.now(),
             payload: built.payload,
             label: built.targetLotNos.join(', '),
             detail: 'Kemas kini Master pada ' + built.targetLotNos.length + ' lot'
@@ -4220,18 +4282,11 @@
       const affectedLots = state.lots.filter(function(l) { return l.masterId === m.id; });
       if (affectedLots.length > 0 && state.sheetUrl) {
         syncCatalogToSheet(false, { autoDrain: false });
-        const built = buildPayloadForLots(affectedLots, false);
+        const built = buildPayloadForLots(affectedLots, false, null, 'meta');
         if (built.targetLotNos.length) {
-          affectedLots.forEach(function(l) {
-            if (debounceTimersByLot[l.lotNo]) {
-              clearTimeout(debounceTimersByLot[l.lotNo]);
-              delete debounceTimersByLot[l.lotNo];
-            }
-            delete dirtySetIdxsByLot[l.lotNo];
-          });
           enqueueSheetPost({
-            type: 'lot_sync',
-            queueKey: 'lots:master_edit:' + m.id,
+            type: 'lot_meta',
+            queueKey: 'meta:master_edit:' + m.id,
             payload: built.payload,
             label: 'Kemas kini ' + article + ' (' + built.targetLotNos.length + ' lot)',
             detail: article + ' • ' + built.targetLotNos.length + ' lot dikemas kini'
@@ -4664,6 +4719,9 @@
       state.sheetUrl = url;
       saveState();
 
+      if (navigator.onLine !== false) {
+        flushAllDebouncedLotSyncs({ onlyDebounced: true, autoDrain: false });
+      }
       if (state.syncQueue && state.syncQueue.length > 0 && navigator.onLine !== false) {
         await drainSyncQueue();
         if (!isStaffAuthorized()) return;
@@ -4767,12 +4825,6 @@
           });
           removedStaleCount = beforeCount - state.lots.length;
 
-          const unlockedSetLookup = new Set(
-            Array.isArray(state.unlockedSetKeys)
-              ? state.unlockedSetKeys.map(function(k) { return String(k || '').trim().toUpperCase(); })
-              : []
-          );
-
           data.lots.forEach(function(remoteL) {
             const rLotNo = String(remoteL.lotNo || '').trim().toUpperCase();
             const lotHasPending = hasPendingSyncForLot(rLotNo);
@@ -4804,11 +4856,14 @@
             const existingLocalLot = localIdx !== -1 ? state.lots[localIdx] : null;
             const normalizedSets = {};
             const remoteSets = remoteL.sets || {};
+            const pendingSetInfo = getPendingSetKeysForLot(rLotNo);
+            const lotHasPendingMeta = hasPendingLotMetaForLot(rLotNo);
 
             for (let sIdx = 1; sIdx <= 40; sIdx++) {
               const k = String(sIdx);
               const rs = remoteSets[k] || null;
               const prevLocalSet = (existingLocalLot && existingLocalLot.sets && (existingLocalLot.sets[k] || existingLocalLot.sets[sIdx])) || null;
+              const isSetLocallyPending = pendingSetInfo.allSets || pendingSetInfo.setIdxs.has(sIdx);
 
               const isRemoteLocked = !!(rs && (rs.locked === true || String(rs.locked || '').trim() === '1' || String(rs.update || '').trim() === '1'));
               const remotePicked = !!(rs && (rs.picked || isRemoteLocked));
@@ -4824,22 +4879,14 @@
               let finalDate = '';
               let finalStaff = '';
 
-              if (lotHasPending && prevLocalSet) {
-                const isLocallyUnlocked = unlockedSetLookup.has(rLotNo + '|' + sIdx);
-                finalPicked = !!(prevLocalSet.picked || remotePicked);
-                finalLocked = finalPicked && (isLocallyUnlocked ? !!prevLocalSet.locked : !!(prevLocalSet.locked || isRemoteLocked));
-                finalA7 = finalPicked
-                  ? Array.from(new Set(localA7.concat(remoteA7))).sort(function(a, b) { return a - b; }).slice(0, 2)
-                  : [];
-                finalCustomEnd = prevLocalSet.picked
-                  ? localCustomEnd
-                  : (localCustomEnd !== '' ? localCustomEnd : remoteCustomEnd);
-                finalDate = finalPicked
-                  ? ((prevLocalSet.picked && prevLocalSet.date) ? prevLocalSet.date : ((rs && rs.date) ? rs.date : getTodayISO()))
-                  : '';
-                finalStaff = finalPicked
-                  ? ((prevLocalSet.picked && prevLocalSet.staff) ? String(prevLocalSet.staff).trim().toUpperCase() : ((rs && rs.staff) ? String(rs.staff).trim().toUpperCase() : ''))
-                  : '';
+              if (isSetLocallyPending) {
+                // Set ini mempunyai perubahan lokal tertunda: kekalkan status lokal (termasuk nyah-tanda & padam A7)
+                finalPicked = !!(prevLocalSet && prevLocalSet.picked);
+                finalLocked = !!(finalPicked && prevLocalSet && prevLocalSet.locked);
+                finalA7 = finalPicked ? localA7 : [];
+                finalCustomEnd = prevLocalSet ? localCustomEnd : '';
+                finalDate = finalPicked ? (prevLocalSet.date || getTodayISO()) : '';
+                finalStaff = finalPicked ? String(prevLocalSet.staff || '').trim().toUpperCase() : '';
               } else {
                 finalCustomEnd = remotePicked
                   ? remoteCustomEnd
@@ -4867,11 +4914,13 @@
             const mergedLot = {
               id: (existingLocalLot && existingLocalLot.id) || remoteL.id || ('lot_' + rLotNo),
               lotNo: rLotNo,
-              masterId: matchedMaster.id,
-              length: (lotHasPending && existingLocalLot)
+              masterId: (lotHasPendingMeta && existingLocalLot && existingLocalLot.masterId)
+                ? existingLocalLot.masterId
+                : matchedMaster.id,
+              length: (lotHasPendingMeta && existingLocalLot)
                 ? String(existingLocalLot.length || '')
                 : String(remoteL.length || ''),
-              location: (lotHasPending && existingLocalLot)
+              location: (lotHasPendingMeta && existingLocalLot)
                 ? String(existingLocalLot.location || '')
                 : String(remoteL.location || ''),
               sets: compactLotSets(normalizedSets)
@@ -4940,10 +4989,10 @@
         return;
       }
 
-      flushAllDebouncedLotSyncs();
+      flushAllDebouncedLotSyncs({ autoDrain: false });
       const scope = document.getElementById('excelScopeSelect').value;
       const targetLots = scope === 'active' ? [getActiveLot()] : state.lots;
-      const built = buildPayloadForLots(targetLots, scope === 'all' && state.masters.length > 0);
+      const built = buildPayloadForLots(targetLots, scope === 'all' && state.masters.length > 0, null, 'merge');
       if (!built.targetLotNos.length) {
         showToast('Tiada lot untuk dihantar');
         return;

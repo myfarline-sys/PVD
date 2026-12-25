@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'pvd-picker-';
-const CACHE_NAME = 'pvd-picker-v3-23';
+const CACHE_NAME = 'pvd-picker-v3-24';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -74,18 +74,29 @@ self.addEventListener('fetch', function(event) {
     reqUrl.pathname.endsWith('/index.html');
 
   if (isNavigation) {
+    let resolveCacheDone;
+    const cacheDonePromise = new Promise(function(resolve) {
+      resolveCacheDone = resolve;
+    });
+    event.waitUntil(cacheDonePromise);
+
     event.respondWith(
       fetchWithNavTimeout(req, NAV_TIMEOUT_MS).then(function(networkRes) {
         if (networkRes && networkRes.ok && networkRes.type === 'basic') {
           const cloneIndex = networkRes.clone();
           const cloneRoot = networkRes.clone();
           caches.open(CACHE_NAME).then(function(cache) {
-            cache.put('./index.html', cloneIndex);
-            cache.put('./', cloneRoot);
-          }).catch(function() {});
+            return Promise.all([
+              cache.put('./index.html', cloneIndex),
+              cache.put('./', cloneRoot)
+            ]);
+          }).catch(function() {}).then(resolveCacheDone);
+        } else {
+          resolveCacheDone();
         }
         return networkRes;
       }).catch(function() {
+        resolveCacheDone();
         return caches.match('./index.html').then(function(cachedIndex) {
           return cachedIndex || caches.match('./') || caches.match(req);
         });
@@ -94,21 +105,31 @@ self.addEventListener('fetch', function(event) {
     return;
   }
 
-  // Aset statik sama-asal (manifest, ikon): Stale-While-Revalidate
-  event.respondWith(
-    caches.match(req).then(function(cachedRes) {
-      const networkFetch = fetch(req).then(function(networkRes) {
-        if (networkRes && networkRes.ok && networkRes.type === 'basic') {
-          const clone = networkRes.clone();
-          caches.open(CACHE_NAME).then(function(cache) {
-            cache.put(req, clone);
-          }).catch(function() {});
-        }
+  // Aset statik sama-asal (manifest, ikon): Stale-While-Revalidate + waitUntil segerak
+  const networkUpdatePromise = fetch(req).then(function(networkRes) {
+    if (networkRes && networkRes.ok && networkRes.type === 'basic') {
+      const clone = networkRes.clone();
+      return caches.open(CACHE_NAME).then(function(cache) {
+        return cache.put(req, clone);
+      }).then(function() {
         return networkRes;
       }).catch(function() {
-        return cachedRes;
+        return networkRes;
       });
-      return cachedRes || networkFetch;
+    }
+    return networkRes;
+  }).catch(function() {
+    return null;
+  });
+
+  event.waitUntil(networkUpdatePromise);
+
+  event.respondWith(
+    caches.match(req).then(function(cachedRes) {
+      if (cachedRes) return cachedRes;
+      return networkUpdatePromise.then(function(netRes) {
+        return netRes || Response.error();
+      });
     })
   );
 });

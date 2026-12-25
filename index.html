@@ -900,7 +900,8 @@
       border-color: var(--primary-border);
       color: var(--primary);
     }
-    .sync-pill.syncing {
+    .sync-pill.syncing,
+    .sync-pill.pending {
       background: var(--amber-soft);
       border-color: rgba(245, 158, 11, 0.45);
       color: var(--amber-text);
@@ -943,7 +944,8 @@
       border-color: var(--primary-border);
       color: var(--primary);
     }
-    .sync-banner.syncing {
+    .sync-banner.syncing,
+    .sync-banner.pending {
       background: var(--amber-soft);
       border-color: rgba(245, 158, 11, 0.45);
       color: var(--amber-text);
@@ -1784,7 +1786,8 @@
         autoSyncSheet: true,
         lastSyncText: '',
         staffName: '',
-        staffPin: '',
+        sessionToken: '',
+        sessionExpiresAt: '',
         staffVerified: false,
         masters: [],
         lots: [],
@@ -1793,6 +1796,7 @@
         deletedMasterKeys: [],
         unlockedSetKeys: [],
         syncQueue: [],
+        pendingDirtySets: {},
         sheetStats: null
       };
     }
@@ -1840,11 +1844,35 @@
       merged.deletedMasterKeys = Array.isArray(parsed.deletedMasterKeys) ? Array.from(new Set(parsed.deletedMasterKeys.filter(Boolean))) : [];
       merged.unlockedSetKeys = Array.isArray(parsed.unlockedSetKeys) ? Array.from(new Set(parsed.unlockedSetKeys.filter(Boolean))) : [];
       merged.syncQueue = Array.isArray(parsed.syncQueue) ? parsed.syncQueue.filter(function(j) { return j && j.payload; }) : [];
+      const cleanPendingDirty = {};
+      if (parsed.pendingDirtySets && typeof parsed.pendingDirtySets === 'object' && !Array.isArray(parsed.pendingDirtySets)) {
+        Object.keys(parsed.pendingDirtySets).forEach(function(rawLotKey) {
+          const normKey = String(rawLotKey || '').trim().toUpperCase();
+          if (!normKey || normKey === 'TIADA LOT') return;
+          const val = parsed.pendingDirtySets[rawLotKey];
+          if (val === null) {
+            cleanPendingDirty[normKey] = null;
+          } else if (Array.isArray(val)) {
+            const nums = Array.from(new Set(
+              val.map(function(n) { return parseInt(n, 10); }).filter(function(n) { return !isNaN(n) && n >= 1 && n <= 40; })
+            )).sort(function(a, b) { return a - b; });
+            if (nums.length > 0) cleanPendingDirty[normKey] = nums;
+          }
+        });
+      }
+      merged.pendingDirtySets = cleanPendingDirty;
       merged.sheetStats = (parsed.sheetStats && typeof parsed.sheetStats === 'object') ? parsed.sheetStats : null;
 
       merged.staffName = String(parsed.staffName || '').trim().toUpperCase();
-      merged.staffPin = String(parsed.staffPin || '').trim();
-      merged.staffVerified = !!(parsed.staffVerified && merged.staffName);
+      delete merged.staffPin;
+      merged.sessionToken = String(parsed.sessionToken || '').trim();
+      merged.sessionExpiresAt = String(parsed.sessionExpiresAt || '').trim();
+      const hasValidSessionToken = !!(merged.sessionToken && !isSessionTokenExpired(merged.sessionExpiresAt));
+      if (!hasValidSessionToken) {
+        merged.sessionToken = '';
+        merged.sessionExpiresAt = '';
+      }
+      merged.staffVerified = !!(parsed.staffVerified && merged.staffName && hasValidSessionToken);
 
       merged.lots.forEach(function(pl) {
         if (merged.masters.length && !merged.masters.some(function(pm) { return pm.id === pl.masterId; })) {
@@ -1862,6 +1890,33 @@
       return merged;
     }
 
+    let hadLegacyPinOnLoad = false;
+
+    function isSessionTokenExpired(expiresAtISO) {
+      if (!expiresAtISO) return false;
+      const expMs = Date.parse(String(expiresAtISO));
+      if (isNaN(expMs)) return false;
+      return Date.now() >= expMs;
+    }
+
+    function formatSessionExpiryMYT(expiresAtISO) {
+      if (!expiresAtISO) return '';
+      const d = new Date(expiresAtISO);
+      if (isNaN(d.getTime())) return '';
+      try {
+        return d.toLocaleString('ms-MY', {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false
+        });
+      } catch (e) {
+        return formatDateFull(expiresAtISO);
+      }
+    }
+
     function loadState() {
       try {
         let raw = localStorage.getItem(STORAGE_KEY);
@@ -1875,7 +1930,11 @@
           }
         }
         if (!raw) return createInitialState();
-        return normalizeLoadedState(JSON.parse(raw));
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && Object.prototype.hasOwnProperty.call(parsed, 'staffPin') && String(parsed.staffPin || '').trim()) {
+          hadLegacyPinOnLoad = true;
+        }
+        return normalizeLoadedState(parsed);
       } catch (e) {
         console.error('loadState error:', e);
         return createInitialState();
@@ -1904,8 +1963,60 @@
     let activeSyncJobId = null;
     let retryTimer = null;
 
+    function syncDirtySetsToState() {
+      const serialized = {};
+      Object.keys(dirtySetIdxsByLot).forEach(function(lotKey) {
+        const normKey = String(lotKey || '').trim().toUpperCase();
+        if (!normKey || normKey === 'TIADA LOT') return;
+        const entry = dirtySetIdxsByLot[lotKey];
+        if (entry === null) {
+          serialized[normKey] = null;
+        } else if (entry instanceof Set && entry.size > 0) {
+          serialized[normKey] = Array.from(entry)
+            .map(function(n) { return parseInt(n, 10); })
+            .filter(function(n) { return !isNaN(n) && n >= 1 && n <= 40; })
+            .sort(function(a, b) { return a - b; });
+        }
+      });
+      state.pendingDirtySets = serialized;
+    }
+
+    function restoreDirtySetsFromState() {
+      Object.keys(dirtySetIdxsByLot).forEach(function(k) {
+        delete dirtySetIdxsByLot[k];
+      });
+      const stored = (state && state.pendingDirtySets && typeof state.pendingDirtySets === 'object')
+        ? state.pendingDirtySets
+        : {};
+      Object.keys(stored).forEach(function(lotKey) {
+        const normKey = String(lotKey || '').trim().toUpperCase();
+        if (!normKey || normKey === 'TIADA LOT') return;
+        const val = stored[lotKey];
+        if (val === null) {
+          dirtySetIdxsByLot[normKey] = null;
+        } else if (Array.isArray(val) && val.length > 0) {
+          const s = new Set();
+          val.forEach(function(n) {
+            const parsed = parseInt(n, 10);
+            if (!isNaN(parsed) && parsed >= 1 && parsed <= 40) s.add(parsed);
+          });
+          if (s.size > 0) dirtySetIdxsByLot[normKey] = s;
+        }
+      });
+    }
+
+    function getManualPendingLotKeys() {
+      return Object.keys(dirtySetIdxsByLot).filter(function(lotKey) {
+        return !debounceTimersByLot[lotKey];
+      });
+    }
+
+    restoreDirtySetsFromState();
+
     function saveState(onlyLot) {
       try {
+        delete state.staffPin;
+        syncDirtySetsToState();
         if (onlyLot && typeof onlyLot === 'object') {
           onlyLot.sets = compactLotSets(onlyLot.sets);
         } else {
@@ -1949,20 +2060,17 @@
       }
     }
 
-    function buildGetUrl(baseUrl, params) {
-      const sep = baseUrl.indexOf('?') === -1 ? '?' : '&';
-      const qs = Object.keys(params || {})
-        .filter(function(k) { return params[k] !== undefined && params[k] !== null && params[k] !== ''; })
-        .map(function(k) { return encodeURIComponent(k) + '=' + encodeURIComponent(String(params[k])); })
-        .join('&');
-      return qs ? (baseUrl + sep + qs) : baseUrl;
-    }
-
     // ==========================================
     // PENGESAHAN & KAWALAN AKSES STAFF
     // ==========================================
     function isStaffAuthorized() {
-      return !!(state.staffVerified && state.staffName && state.staffName.trim());
+      return !!(
+        state.staffVerified &&
+        state.staffName &&
+        state.staffName.trim() &&
+        state.sessionToken &&
+        !isSessionTokenExpired(state.sessionExpiresAt)
+      );
     }
 
     function updateStaffHeaderUI() {
@@ -2035,7 +2143,10 @@
         pinEl.value = '';
       }
       if (isStaffAuthorized()) {
-        setStaffModalStatus('✓ Disahkan sebagai: ' + state.staffName, 'ok');
+        const expText = formatSessionExpiryMYT(state.sessionExpiresAt);
+        setStaffModalStatus('✓ Disahkan sebagai: ' + state.staffName + (expText ? (' • Sesi sah hingga ' + expText) : ''), 'ok');
+      } else if (state.staffName) {
+        setStaffModalStatus('🔒 Sila masukkan PIN anda untuk mendapatkan token sesi baharu (data tempatan kekal selamat).', '');
       } else {
         setStaffModalStatus('', '');
       }
@@ -2043,7 +2154,10 @@
       updateStaffHeaderUI();
       modal.classList.remove('hidden');
       setTimeout(function() {
-        if (inputEl && !isStaffAuthorized()) inputEl.focus();
+        if (!isStaffAuthorized()) {
+          if (state.staffName && pinEl) pinEl.focus();
+          else if (inputEl) inputEl.focus();
+        }
       }, 120);
     }
 
@@ -2059,6 +2173,30 @@
           localStorage.removeItem(legacyKey);
         });
       } catch (e) {}
+    }
+
+    function handleSessionExpired(reasonMsg) {
+      Object.keys(debounceTimersByLot).forEach(function(k) {
+        clearTimeout(debounceTimersByLot[k]);
+        delete debounceTimersByLot[k];
+      });
+      clearTimeout(retryTimer);
+      activeSyncJobId = null;
+
+      // Kekalkan lots, syncQueue, dan pendingDirtySets; hanya kosongkan token sesi yang tamat tempoh
+      state.sessionToken = '';
+      state.sessionExpiresAt = '';
+      state.staffVerified = false;
+      delete state.staffPin;
+
+      const pinEl = document.getElementById('staffPinInput');
+      if (pinEl) pinEl.value = '';
+
+      saveState();
+      updateStaffHeaderUI();
+      updateSheetStatusLabel();
+      openStaffModal(true);
+      setStaffModalStatus('⏳ ' + (reasonMsg || 'Sesi anda telah tamat tempoh. Masukkan PIN semula untuk menyambung (data tempatan kekal selamat).'), 'err');
     }
 
     function handleUnauthorizedRevocation(reasonMsg) {
@@ -2127,6 +2265,47 @@
         return;
       }
 
+      const isSwitchingStaff = isStaffAuthorized() && rawName !== state.staffName;
+      if (isSwitchingStaff && hasPendingSyncWork()) {
+        if (isSyncWorkerRunning) {
+          triggerFeedback('error');
+          setStaffModalStatus('⏳ Sedang menyelaraskan giliran sync milik ' + state.staffName + '. Tunggu sebentar dan cuba lagi.', 'err');
+          return;
+        }
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = '⏳ Menyelaraskan data ' + state.staffName + '...';
+        }
+        setStaffModalStatus('Menghantar perubahan tertunda milik ' + state.staffName + ' sebelum menukar Staff...', '');
+        try {
+          flushAllDebouncedLotSyncs({ autoDrain: false });
+          if (Array.isArray(state.syncQueue) && state.syncQueue.length > 0) {
+            state.syncQueue.forEach(function(j) { j.retries = 0; delete j.lastError; });
+            saveState();
+            await drainSyncQueue();
+          }
+        } catch (preDrainErr) {
+          console.error('Pre-switch drain error:', preDrainErr);
+        }
+        if (!isStaffAuthorized()) {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = '✓ Sahkan Akses Staff';
+          }
+          return;
+        }
+        if (hasPendingSyncWork()) {
+          const remainCount = (Array.isArray(state.syncQueue) ? state.syncQueue.length : 0) + getManualPendingLotKeys().length;
+          triggerFeedback('error');
+          setStaffModalStatus('⛔ Tidak boleh tukar Staff: masih ada ' + remainCount + ' perubahan tertunda milik ' + state.staffName + ' yang gagal diselaraskan. Selesaikan sync dahulu atau klik "Log Keluar Staff" untuk kosongkan.', 'err');
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = '✓ Sahkan Akses Staff';
+          }
+          return;
+        }
+      }
+
       if (btn) {
         btn.disabled = true;
         btn.textContent = '⏳ Menyemak akses Staff...';
@@ -2162,10 +2341,20 @@
           return;
         }
 
+        const issuedToken = String(data.sessionToken || '').trim();
+        if (!issuedToken) {
+          triggerFeedback('error');
+          setStaffModalStatus('⛔ Pelayan tidak memulangkan token sesi. Sila deploy versi Code.gs terkini dahulu.', 'err');
+          return;
+        }
+
         const canonicalName = String(data.staffName || rawName).trim().toUpperCase();
         state.staffName = canonicalName;
-        state.staffPin = rawPin;
+        state.sessionToken = issuedToken;
+        state.sessionExpiresAt = String(data.sessionExpiresAt || '').trim();
         state.staffVerified = true;
+        delete state.staffPin;
+        clearLegacyLocalStorageKeys();
         saveState();
         if (pinEl) pinEl.value = '';
         triggerFeedback('tick');
@@ -2188,7 +2377,10 @@
     }
 
     function logoutStaff() {
-      if (!confirm('Log keluar Staff ' + state.staffName + ' daripada peranti ini? Semua data cache & PIN tempatan akan dibersihkan untuk keselamatan.')) {
+      const pendingNote = hasPendingSyncWork()
+        ? '\n\n⚠️ AMARAN: Masih terdapat perubahan tempatan / giliran sync yang BELUM dihantar ke Google Sheet dan akan HILANG jika anda log keluar sekarang.'
+        : '';
+      if (!confirm('Log keluar Staff ' + state.staffName + ' daripada peranti ini? Semua data cache & token sesi tempatan akan dibersihkan untuk keselamatan.' + pendingNote)) {
         return;
       }
       handleUnauthorizedRevocation('Anda telah log keluar. Sila masukkan nama Staff & PIN untuk masuk semula.');
@@ -2291,7 +2483,10 @@
     let currentSyncDetail = '';
 
     function hasPendingSyncWork() {
-      return Object.keys(debounceTimersByLot).length > 0 || (Array.isArray(state.syncQueue) && state.syncQueue.length > 0) || isSyncWorkerRunning;
+      return Object.keys(debounceTimersByLot).length > 0 ||
+        Object.keys(dirtySetIdxsByLot).length > 0 ||
+        (Array.isArray(state.syncQueue) && state.syncQueue.length > 0) ||
+        isSyncWorkerRunning;
     }
 
     function hasPendingSyncForLot(lotNo) {
@@ -2382,27 +2577,33 @@
 
       const hasUrl = !!(state.sheetUrl && state.sheetUrl.trim());
       const qLen = Array.isArray(state.syncQueue) ? state.syncQueue.length : 0;
+      const manualPendingCount = getManualPendingLotKeys().length;
       const isOfflineNet = (typeof navigator !== 'undefined' && navigator.onLine === false);
 
       let effectiveState = !hasUrl ? 'offline' : (currentSyncVisualState || (state.lastSyncText ? 'synced' : 'ready'));
       if (hasUrl && qLen > 0 && effectiveState !== 'error') {
         effectiveState = 'syncing';
+      } else if (hasUrl && qLen === 0 && manualPendingCount > 0 && effectiveState !== 'error' && effectiveState !== 'syncing') {
+        effectiveState = 'pending';
       }
 
       if (pill) {
-        pill.classList.remove('synced', 'syncing', 'error');
+        pill.classList.remove('synced', 'syncing', 'pending', 'error');
         if (effectiveState === 'synced') pill.classList.add('synced');
         if (effectiveState === 'syncing') pill.classList.add('syncing');
+        if (effectiveState === 'pending') pill.classList.add('pending');
         if (effectiveState === 'error') pill.classList.add('error');
       }
 
       if (pillText) {
         if (!hasUrl) {
           pillText.textContent = 'Offline';
-        } else if (isOfflineNet && qLen > 0) {
-          pillText.textContent = 'Offline (' + qLen + ' tertunda)';
+        } else if (isOfflineNet && (qLen > 0 || manualPendingCount > 0)) {
+          pillText.textContent = 'Offline (' + (qLen + manualPendingCount) + ' tertunda)';
         } else if (effectiveState === 'syncing') {
           pillText.textContent = qLen > 0 ? ('Syncing (' + qLen + ')...') : 'Syncing...';
+        } else if (effectiveState === 'pending') {
+          pillText.textContent = 'Belum Sync (' + manualPendingCount + ' lot)';
         } else if (effectiveState === 'error') {
           pillText.textContent = qLen > 0 ? ('Sync Tertunda (' + qLen + ')') : 'Sync Gagal';
         } else if (effectiveState === 'synced') {
@@ -2413,19 +2614,22 @@
       }
 
       if (banner) {
-        banner.classList.remove('synced', 'syncing', 'error');
+        banner.classList.remove('synced', 'syncing', 'pending', 'error');
         if (effectiveState === 'synced') banner.classList.add('synced');
         if (effectiveState === 'syncing') banner.classList.add('syncing');
+        if (effectiveState === 'pending') banner.classList.add('pending');
         if (effectiveState === 'error') banner.classList.add('error');
       }
 
       if (bannerText) {
         if (!hasUrl) {
           bannerText.textContent = '☁️ Google Sheet: Mod Offline (Tetapkan URL di Master & Lot)';
-        } else if (isOfflineNet && qLen > 0) {
-          bannerText.textContent = '📡 Tiada internet — ' + qLen + ' perubahan disimpan dalam giliran offline';
+        } else if (isOfflineNet && (qLen > 0 || manualPendingCount > 0)) {
+          bannerText.textContent = '📡 Tiada internet — ' + (qLen + manualPendingCount) + ' perubahan disimpan secara tempatan';
         } else if (effectiveState === 'syncing') {
           bannerText.textContent = '☁️ Google Sheet: Sedang menyelaraskan data' + (qLen > 0 ? ' (' + qLen + ' giliran)' : '...');
+        } else if (effectiveState === 'pending') {
+          bannerText.textContent = '📝 Mod Manual: ' + manualPendingCount + ' lot ada perubahan belum dihantar — tekan Sync untuk simpan ke Sheet';
         } else if (effectiveState === 'error') {
           bannerText.textContent = '☁️ Google Sheet: Sync tertunda (' + qLen + ' giliran) — tekan Sync untuk cuba semula';
         } else if (effectiveState === 'synced') {
@@ -2466,27 +2670,53 @@
       const kb = getLocalStorageSizeKB();
       const qList = Array.isArray(state.syncQueue) ? state.syncQueue : [];
       const qLen = qList.length;
+      const manualKeys = getManualPendingLotKeys();
+      const manualLen = manualKeys.length;
+      const totalPending = qLen + manualLen;
 
       if (kbEl) kbEl.textContent = kb + ' KB / ~5000 KB';
-      if (qEl) qEl.textContent = qLen + ' kerja';
+      if (qEl) {
+        if (qLen > 0 && manualLen > 0) {
+          qEl.textContent = qLen + ' giliran + ' + manualLen + ' manual';
+        } else if (manualLen > 0) {
+          qEl.textContent = manualLen + ' lot (manual)';
+        } else {
+          qEl.textContent = qLen + ' kerja';
+        }
+      }
 
       const stats = state.sheetStats;
       if (actEl) actEl.textContent = stats && typeof stats.activeLogRows === 'number' ? (stats.activeLogRows + ' baris') : 'Belum tarik';
       if (archEl) archEl.textContent = stats && typeof stats.archiveLogRows === 'number' ? (stats.archiveLogRows + ' baris') : 'Belum tarik';
 
       if (qDetailEl) {
-        if (qLen > 0) {
-          qDetailEl.innerHTML = qList.map(function(job, idx) {
+        if (totalPending > 0) {
+          const itemsHtml = [];
+          qList.forEach(function(job, idx) {
             const title = escapeHtml(job.label || job.type || 'Sync');
             const retryTag = job.retries ? (' • cubaan ' + job.retries) : '';
             const errLine = job.lastError
               ? ('<div style="color:var(--danger); margin-top:2px; word-break:break-word;">Ralat: ' + escapeHtml(job.lastError) + '</div>')
               : '';
-            return '<div style="' + (idx > 0 ? 'margin-top:6px; padding-top:6px; border-top:1px dashed var(--border);' : '') + '">' +
-              '<b>' + (idx + 1) + '. ' + title + '</b><span style="color:var(--text-muted);">' + escapeHtml(retryTag) + '</span>' +
-              errLine +
-            '</div>';
-          }).join('');
+            itemsHtml.push(
+              '<div style="' + (itemsHtml.length > 0 ? 'margin-top:6px; padding-top:6px; border-top:1px dashed var(--border);' : '') + '">' +
+                '<b>' + (itemsHtml.length + 1) + '. ' + title + '</b><span style="color:var(--text-muted);">' + escapeHtml(retryTag) + '</span>' +
+                errLine +
+              '</div>'
+            );
+          });
+          manualKeys.forEach(function(lotKey) {
+            const dirtyEntry = dirtySetIdxsByLot[lotKey];
+            const detailNote = (dirtyEntry instanceof Set)
+              ? (dirtyEntry.size + ' set diubah • Mod Manual')
+              : 'Perubahan penuh • Mod Manual';
+            itemsHtml.push(
+              '<div style="' + (itemsHtml.length > 0 ? 'margin-top:6px; padding-top:6px; border-top:1px dashed var(--border);' : '') + '">' +
+                '<b>' + (itemsHtml.length + 1) + '. ' + escapeHtml(lotKey) + '</b><span style="color:var(--amber-text);"> • ' + escapeHtml(detailNote) + '</span>' +
+              '</div>'
+            );
+          });
+          qDetailEl.innerHTML = itemsHtml.join('');
           qDetailEl.classList.remove('hidden');
         } else {
           qDetailEl.innerHTML = '';
@@ -2495,7 +2725,7 @@
       }
 
       if (qCtrl) {
-        qCtrl.classList.toggle('hidden', qLen === 0);
+        qCtrl.classList.toggle('hidden', totalPending === 0);
       }
 
       if (warnEl) {
@@ -2756,9 +2986,11 @@
 
     async function sendPostToGas(url, payload, timeoutMs) {
       const enrichedPayload = Object.assign(
-        { staffName: state.staffName || '', staffPin: state.staffPin || '' },
-        payload || {}
+        {},
+        payload || {},
+        { staffName: state.staffName || '', sessionToken: state.sessionToken || '' }
       );
+      delete enrichedPayload.staffPin;
       const res = await fetchWithTimeout(url, {
         method: 'POST',
         redirect: 'follow',
@@ -2781,6 +3013,7 @@
       if (data && data.unauthorized) {
         const authErr = new Error(data.error || 'Akses Staff ditolak');
         authErr.unauthorized = true;
+        authErr.sessionExpired = !!data.sessionExpired;
         throw authErr;
       }
       if (!res.ok || !data || data.ok !== true) {
@@ -2845,11 +3078,15 @@
             activeSyncJobId = null;
             allSucceeded = false;
             if (err && err.unauthorized) {
-              handleUnauthorizedRevocation(err.message);
+              if (err.sessionExpired) {
+                handleSessionExpired(err.message);
+              } else {
+                handleUnauthorizedRevocation(err.message);
+              }
               break;
             }
             const errMsg = (err && err.message) ? err.message : 'Masalah rangkaian';
-            const isServerConfigErr = /Ralat doPost|bukan JSON|opaque\/CORS|Pelayan menolak|permission|DriveApp/i.test(errMsg);
+            const isServerConfigErr = /Ralat doPost|bukan JSON|opaque\/CORS|Pelayan menolak|permission|DriveApp|Konflik/i.test(errMsg);
             job.retries = (job.retries || 0) + 1;
             job.lastError = errMsg;
             saveState();
@@ -2887,12 +3124,19 @@
       }
       const dirtySet = dirtySetIdxsByLot[lotKey];
       delete dirtySetIdxsByLot[lotKey];
+      syncDirtySetsToState();
 
       const freshLot = state.lots.find(function(l) { return l.lotNo === lotKey; });
-      if (!freshLot) return false;
+      if (!freshLot) {
+        saveState();
+        return false;
+      }
       const deltaList = (dirtySet instanceof Set && dirtySet.size > 0) ? Array.from(dirtySet) : null;
       const built = buildPayloadForLots([freshLot], false, deltaList, deltaList ? '' : 'merge');
-      if (!built.targetLotNos.length) return false;
+      if (!built.targetLotNos.length) {
+        saveState();
+        return false;
+      }
       enqueueSheetPost({
         type: 'lot_sync',
         queueKey: 'lot:' + freshLot.lotNo,
@@ -2927,7 +3171,13 @@
         dirtySetIdxsByLot[lotKey] = null;
       }
 
-      if (!state.autoSyncSheet) return;
+      syncDirtySetsToState();
+      saveState();
+
+      if (!state.autoSyncSheet) {
+        applySyncIndicators('pending', lotKey + ' (Manual)');
+        return;
+      }
 
       if (debounceTimersByLot[lotKey]) {
         clearTimeout(debounceTimersByLot[lotKey]);
@@ -3000,12 +3250,13 @@
 
     async function retrySyncQueueNow() {
       if (!requireStaffVerified()) return;
-      if (!state.syncQueue.length) {
-        showToast('Tiada kerja tertunda dalam giliran');
-        return;
-      }
       if (isSyncWorkerRunning) {
         showToast('Sedang menyelaraskan giliran (' + state.syncQueue.length + ')...');
+        return;
+      }
+      flushAllDebouncedLotSyncs({ autoDrain: false });
+      if (!state.syncQueue.length) {
+        showToast('Tiada kerja tertunda dalam giliran');
         return;
       }
       state.syncQueue.forEach(function(j) { j.retries = 0; delete j.lastError; });
@@ -3020,11 +3271,25 @@
     }
 
     function clearStuckSyncQueue() {
-      if (!confirm('Padam semua kerja tertunda dalam giliran sync? (Data tempatan masih kekal dan anda boleh tekan Hantar ke Google Sheet semula)')) return;
+      if (isSyncWorkerRunning) {
+        showToast('Tunggu proses sync semasa selesai dahulu');
+        return;
+      }
+      if (!confirm('Padam semua kerja tertunda dalam giliran sync? (Data tempatan masih kekal dan anda boleh tekan Hantar ke Google Sheet atau 🔄 Tarik semula)')) return;
+      Object.keys(debounceTimersByLot).forEach(function(k) {
+        clearTimeout(debounceTimersByLot[k]);
+        delete debounceTimersByLot[k];
+      });
+      Object.keys(dirtySetIdxsByLot).forEach(function(k) {
+        delete dirtySetIdxsByLot[k];
+      });
+      clearTimeout(retryTimer);
       state.syncQueue = [];
+      state.pendingDirtySets = {};
+      state.deletedLotNos = [];
       saveState();
       applySyncIndicators('ready', '');
-      showToast('Giliran sync dikosongkan');
+      showToast('Giliran sync dikosongkan. Tekan 🔄 Tarik jika perlu selaraskan semula dengan Sheet.');
     }
 
     window.addEventListener('online', function() {
@@ -3829,9 +4094,21 @@
       const lengthVal = document.getElementById('lotModalLengthInput').value.trim();
       const locationVal = document.getElementById('lotModalLocationInput').value.trim().toUpperCase();
 
+      if (!masterId || !state.masters.some(function(m) { return m.id === masterId; })) {
+        triggerFeedback('error');
+        showToast('Sila tambah atau tarik Master Item dahulu sebelum mencipta Lot');
+        return;
+      }
+
       if (!lotNo || lotNo === 'TIADA LOT') {
         triggerFeedback('error');
         showToast('Sila masukkan No. Lot yang sah');
+        return;
+      }
+
+      if (lotNo.indexOf('|') !== -1) {
+        triggerFeedback('error');
+        showToast('No. Lot tidak boleh mengandungi aksara "|"');
         return;
       }
 
@@ -3901,12 +4178,28 @@
       const cb = document.getElementById('autoSyncSheetCheckbox');
       state.autoSyncSheet = cb ? !!cb.checked : true;
       saveState();
+      if (state.autoSyncSheet && getManualPendingLotKeys().length > 0 && isStaffAuthorized() && state.sheetUrl) {
+        flushAllDebouncedLotSyncs();
+      }
       updateSheetStatusLabel();
-      showToast(state.autoSyncSheet ? 'Auto-Sync diaktifkan' : 'Auto-Sync dimatikan');
+      showToast(state.autoSyncSheet ? 'Auto-Sync diaktifkan' : 'Auto-Sync dimatikan (perubahan disimpan lokal sehingga anda tekan Sync)');
+    }
+
+    function isValidAppsScriptWebAppUrl(urlStr) {
+      return /^https:\/\/script\.google\.com\/(?:a\/macros\/[^/]+\/|a\/[^/]+\/macros\/|macros\/)(?:u\/\d+\/)?s\/[A-Za-z0-9_-]+\/(?:exec|dev)(?:[?#].*)?$/i.test(String(urlStr || '').trim());
     }
 
     function saveWebhookUrl() {
-      const url = document.getElementById('sheetWebhookInput').value.trim() || DEFAULT_SHEET_URL;
+      const inputEl = document.getElementById('sheetWebhookInput');
+      const rawInput = inputEl ? inputEl.value.trim() : '';
+      const url = rawInput || DEFAULT_SHEET_URL;
+      if (!isValidAppsScriptWebAppUrl(url)) {
+        triggerFeedback('error');
+        showToast('URL tidak sah. Gunakan Web App URL Google Apps Script (https://script.google.com/macros/s/.../exec)');
+        if (inputEl) inputEl.focus();
+        return;
+      }
+      if (inputEl && !rawInput) inputEl.value = url;
       state.sheetUrl = url;
       const cb = document.getElementById('autoSyncSheetCheckbox');
       if (cb) state.autoSyncSheet = !!cb.checked;
@@ -4163,6 +4456,16 @@
       const itemMaster = document.getElementById('newMasterCode').value.trim().toUpperCase();
       const description = document.getElementById('newMasterDesc').value.trim();
       if (!article || !itemMaster || !description) return;
+      if (article.indexOf('|') !== -1 || itemMaster.indexOf('|') !== -1) {
+        triggerFeedback('error');
+        showToast('Article dan Item Master tidak boleh mengandungi aksara "|"');
+        return;
+      }
+      if (article === 'TIADA MASTER') {
+        triggerFeedback('error');
+        showToast('Nama Article "TIADA MASTER" tidak dibenarkan');
+        return;
+      }
 
       const mKey = article + '|' + itemMaster;
       if (Array.isArray(state.deletedMasterKeys)) {
@@ -4259,6 +4562,16 @@
         showToast('Sila lengkapkan semua ruangan Master Item');
         return;
       }
+      if (article.indexOf('|') !== -1 || itemMaster.indexOf('|') !== -1) {
+        triggerFeedback('error');
+        showToast('Article dan Item Master tidak boleh mengandungi aksara "|"');
+        return;
+      }
+      if (article === 'TIADA MASTER') {
+        triggerFeedback('error');
+        showToast('Nama Article "TIADA MASTER" tidak dibenarkan');
+        return;
+      }
 
       const duplicate = state.masters.find(function(x) {
         return x.id !== m.id && x.article === article && x.itemMaster === itemMaster;
@@ -4310,7 +4623,8 @@
     function exportBackupJSON() {
       if (!requireStaffVerified()) return;
       try {
-        const sanitizedState = Object.assign({}, state, { staffPin: '' });
+        const sanitizedState = Object.assign({}, state, { sessionToken: '', sessionExpiresAt: '' });
+        delete sanitizedState.staffPin;
         const backupPayload = {
           app: 'PVD Stock Picker',
           version: APP_VERSION,
@@ -4322,7 +4636,7 @@
         const blob = new Blob([jsonStr], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        const stamp = new Date().toISOString().slice(0, 10);
+        const stamp = getTodayISO();
         a.href = url;
         a.download = 'PVD_Stock_Backup_' + stamp + '.json';
         document.body.appendChild(a);
@@ -4347,6 +4661,10 @@
     function handleImportBackupFile(event) {
       const file = event && event.target && event.target.files && event.target.files[0];
       if (!file) return;
+      if (isSyncWorkerRunning) {
+        showToast('Tunggu proses sync semasa selesai sebelum pulih backup');
+        return;
+      }
       const reader = new FileReader();
       reader.onload = function(e) {
         try {
@@ -4356,27 +4674,52 @@
             showToast('Format fail backup tidak sah');
             return;
           }
-          if (!confirm('Pulihkan data daripada fail ' + file.name + '? Rekod semasa dalam pelayar akan diganti.')) {
+          if (!confirm('Pulihkan data daripada fail ' + file.name + '? Rekod semasa dalam pelayar akan diganti dan giliran sync lama dalam fail backup akan dikosongkan.')) {
             return;
           }
+          Object.keys(debounceTimersByLot).forEach(function(k) {
+            clearTimeout(debounceTimersByLot[k]);
+            delete debounceTimersByLot[k];
+          });
+          Object.keys(dirtySetIdxsByLot).forEach(function(k) {
+            delete dirtySetIdxsByLot[k];
+          });
+          clearTimeout(retryTimer);
+          activeSyncJobId = null;
+
           const prevUrl = state.sheetUrl || '';
           const prevAuto = state.autoSyncSheet !== false;
           const prevStaff = state.staffName || '';
-          const prevPin = state.staffPin || '';
+          const prevToken = state.sessionToken || '';
+          const prevExpiresAt = state.sessionExpiresAt || '';
           const prevVerified = !!state.staffVerified;
           state = normalizeLoadedState(incoming);
+          state.syncQueue = [];
+          state.deletedLotNos = [];
+          state.deletedMasterKeys = [];
+          state.pendingDirtySets = {};
           if (!state.sheetUrl && prevUrl) state.sheetUrl = prevUrl;
           if (incoming.autoSyncSheet === undefined) state.autoSyncSheet = prevAuto;
           state.staffName = prevStaff;
-          state.staffPin = prevPin;
+          state.sessionToken = prevToken;
+          state.sessionExpiresAt = prevExpiresAt;
           state.staffVerified = prevVerified;
+          restoreDirtySetsFromState();
           saveState();
           applyTheme();
           updateStaffHeaderUI();
           updateSheetStatusLabel();
           renderMasterAndLots();
           updateExcelBadge();
-          showToast('✓ Backup dipulihkan (' + state.lots.length + ' Lot)');
+          showErrorBanner('Backup dipulihkan secara lokal (' + state.lots.length + ' Lot) dan giliran sync lama telah dikosongkan. Jika mahu menindih data Google Sheet, pilih Skop "Semua Lot" di Tab Excel dan tekan "Hantar ke Google Sheet" sebelum muat semula.');
+          showToast('✓ Backup dipulihkan (' + state.lots.length + ' Lot)', '📊 Ke Tab Excel', function() {
+            switchTab('excel');
+            const sc = document.getElementById('excelScopeSelect');
+            if (sc) {
+              sc.value = 'all';
+              onExcelScopeChange();
+            }
+          });
         } catch (err) {
           console.error(err);
           showToast('Gagal membaca fail .json');
@@ -4399,12 +4742,14 @@
       activeSyncJobId = null;
       const keptUrl = state.sheetUrl || DEFAULT_SHEET_URL;
       const keptStaff = state.staffName || '';
-      const keptPin = state.staffPin || '';
+      const keptToken = state.sessionToken || '';
+      const keptExpiresAt = state.sessionExpiresAt || '';
       const keptVerified = !!state.staffVerified;
       state = createInitialState();
       state.sheetUrl = keptUrl;
       state.staffName = keptStaff;
-      state.staffPin = keptPin;
+      state.sessionToken = keptToken;
+      state.sessionExpiresAt = keptExpiresAt;
       state.staffVerified = keptVerified;
       clearLegacyLocalStorageKeys();
       saveState();
@@ -4740,7 +5085,7 @@
           body: JSON.stringify({
             action: 'pull',
             staffName: state.staffName || '',
-            staffPin: state.staffPin || ''
+            sessionToken: state.sessionToken || ''
           })
         }, FETCH_TIMEOUT_MS);
         const text = await res.text();
@@ -4752,7 +5097,11 @@
         }
 
         if (data && data.unauthorized) {
-          handleUnauthorizedRevocation(data.error);
+          if (data.sessionExpired) {
+            handleSessionExpired(data.error);
+          } else {
+            handleUnauthorizedRevocation(data.error);
+          }
           return;
         }
         if (!data || !data.ok) throw new Error((data && data.error) ? data.error : 'Respons tidak sah');
@@ -5226,6 +5575,10 @@
 
     // INITIALIZE
     try {
+      if (hadLegacyPinOnLoad) {
+        clearLegacyLocalStorageKeys();
+        saveState();
+      }
       applyTheme();
       updateStaffHeaderUI();
       updateSheetStatusLabel();

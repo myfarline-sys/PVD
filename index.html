@@ -442,50 +442,93 @@
       border-color: #f59e0b !important;
     }
 
-    /* THUMB-ZONE LOT SWITCHER */
+    /* THUMB-ZONE LOT SWITCHER (BAR PENUH GELAP KONTRAS TINGGI) */
     .thumb-bar {
       position: fixed;
       bottom: calc(64px + env(safe-area-inset-bottom, 0px));
       left: 0; right: 0;
       z-index: 30;
-      padding: 0 12px 6px;
+      padding: 0 12px 8px;
       pointer-events: none;
     }
-    .thumb-inner {
+    .thumb-lot-btn {
       max-width: 520px;
+      width: 100%;
+      min-height: 52px;
       margin: 0 auto;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 6px;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      padding: 8px 10px 8px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
-      box-shadow: 0 4px 14px rgba(0,0,0,0.12);
+      gap: 10px;
+      text-align: left;
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.34);
       pointer-events: auto;
     }
-    .thumb-nav-btn {
-      background: var(--surface-alt);
-      color: var(--text);
-      border: 1px solid var(--border);
-      padding: 9px 10px;
-      min-height: 38px;
-      font-size: 12px;
-      font-weight: 800;
-      flex-shrink: 0;
+    html.dark .thumb-lot-btn {
+      background: #1e293b;
+      border-color: var(--primary);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.58);
     }
-    .thumb-center-btn {
-      flex: 1;
+    .thumb-lot-left {
+      display: flex;
+      flex-direction: column;
       min-width: 0;
-      min-height: 38px;
-      background: var(--primary-soft);
-      color: var(--primary);
-      border: 1px solid var(--primary-border);
-      padding: 9px 10px;
+      flex: 1;
+    }
+    .thumb-lot-kicker {
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      color: #94a3b8;
+      line-height: 1.1;
+    }
+    .thumb-lot-main {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: 2px;
+      min-width: 0;
+    }
+    .thumb-lot-code {
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.2px;
+      color: #ffffff;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      line-height: 1.15;
+    }
+    .thumb-lot-prog {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: rgba(16, 185, 129, 0.22);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.42);
+      flex-shrink: 0;
+      line-height: 1.25;
+    }
+    .thumb-lot-cta {
+      background: var(--primary);
+      color: #ffffff;
+      padding: 8px 12px;
+      border-radius: 11px;
       font-size: 12px;
       font-weight: 800;
-      display: flex; align-items: center; justify-content: center; gap: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(5, 150, 105, 0.35);
     }
 
     /* BOTTOM NAV */
@@ -1380,14 +1423,19 @@
 
   <!-- THUMB-ZONE LOT SWITCHER -->
   <div id="thumbLotSwitcherBar" class="thumb-bar">
-    <div class="thumb-inner">
-      <button type="button" class="thumb-nav-btn" onclick="switchRelativeLot(-1, false)">◀ Sebelum</button>
-      <button type="button" class="thumb-center-btn" onclick="openLotSheet()">
-        <span id="thumbLotLabel" class="mono" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">TIADA LOT</span>
+    <button type="button" class="thumb-lot-btn" onclick="openLotSheet()" aria-label="Tukar Lot Aktif">
+      <div class="thumb-lot-left">
+        <span class="thumb-lot-kicker">LOT AKTIF</span>
+        <div class="thumb-lot-main">
+          <span id="thumbLotLabel" class="thumb-lot-code mono">TIADA LOT</span>
+          <span id="thumbLotProgress" class="thumb-lot-prog mono">0/40</span>
+        </div>
+      </div>
+      <span class="thumb-lot-cta">
+        <span id="thumbSwitchText">⇄ Tukar Lot</span>
         <span style="font-size:10px;">▲</span>
-      </button>
-      <button type="button" class="thumb-nav-btn" onclick="switchRelativeLot(1, false)">Seterusnya ▶</button>
-    </div>
+      </span>
+    </button>
   </div>
 
   <!-- BOTTOM NAVIGATION -->
@@ -3508,7 +3556,20 @@
       const progEl = document.getElementById('lotProgressFill');
       if (progEl) progEl.style.width = Math.round((stats.pickedCount / 40) * 100) + '%';
       document.getElementById('bottomSummaryText').textContent = stats.pickedCount + ' / 40 Set';
-      document.getElementById('thumbLotLabel').textContent = lot.lotNo + ' (' + stats.pickedCount + '/40)';
+      const thumbLabelEl = document.getElementById('thumbLotLabel');
+      const thumbProgEl = document.getElementById('thumbLotProgress');
+      const thumbSwitchEl = document.getElementById('thumbSwitchText');
+      if (thumbLabelEl) thumbLabelEl.textContent = lot.lotNo;
+      if (thumbProgEl) {
+        thumbProgEl.textContent = stats.pickedCount + '/40';
+        thumbProgEl.classList.toggle('hidden', !lot.id);
+      }
+      if (thumbSwitchEl) {
+        const totalLots = Array.isArray(state.lots) ? state.lots.length : 0;
+        thumbSwitchEl.textContent = totalLots > 1
+          ? ('⇄ Tukar (' + totalLots + ')')
+          : (totalLots === 1 ? '⇄ Tukar Lot' : '+ Pilih Lot');
+      }
 
       const badgeEl = document.getElementById('navExcelBadge');
       if (badgeEl) badgeEl.textContent = stats.pickedCount;
